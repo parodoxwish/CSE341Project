@@ -1,0 +1,17 @@
+digraph logical {graph [bgcolor="white",pad="0.22",nodesep="0.36",ranksep="0.55",fontname="Arial",fontsize=14]; node [shape=box,style="rounded,filled",fillcolor="#edf2eb",color="#779083",fontname="Arial",fontsize=12,margin="0.17,0.12"]; edge [color="#52655e",fontname="Arial",fontsize=10,arrowsize=0.7]; rankdir=TB;
+subgraph cluster_client {label="Browser client";style=rounded;color="#a8b7ab";teacher[label="Teacher workspace
+Learners / assignments / reports"];learn[label="Learner workspace
+One task / feedback / reward"];engine[label="Activity engine
+Registry + three renderer types"];storage[label="Local repository
+Bundle / draft / attempts"];sync[label="Sync coordinator
+Retry + acknowledge"];cache[label="Service worker
+Static shell + pictures + audio"];teacher->learn[label="prepare then hand over"];learn->engine;engine->storage[label="save responses"];storage->sync;cache->learn[style=dashed,label="serve offline shell"];}
+subgraph cluster_server {label="Modular API server";style=rounded;color="#a8b7ab";auth[label="Identity and access
+Teacher session / learner capability"];service[label="Classroom services
+Students / assignments / preparation"];attempt[label="Practice and rewards
+Validate / grade / deduplicate"];reports[label="Reporting
+Teacher-owned practice records"];repo[label="SQLite repository
+Persistent relational data"];catalog[label="Versioned activity catalogue
+Shared task definitions"];auth->service;auth->attempt;auth->reports;service->repo;attempt->repo;reports->repo;catalog->service;catalog->attempt;}
+teacher->auth[label="same-origin JSON API"];sync->auth[label="scoped bearer token"];auth->learn[style=dashed,label="prepared bundle"];
+}

@@ -1,0 +1,17 @@
+digraph data {graph [bgcolor="white",pad="0.22",nodesep="0.36",ranksep="0.55",fontname="Arial",fontsize=14]; node [shape=box,style="rounded,filled",fillcolor="#edf2eb",color="#779083",fontname="Arial",fontsize=12,margin="0.17,0.12"]; edge [color="#52655e",fontname="Arial",fontsize=10,arrowsize=0.7]; rankdir=LR;
+t[label="Teacher
+id / username / password hash"];
+s[label="Student
+id / teacher_id / alias"];
+as[label="Assignment
+student_id / activity_id / version"];
+d[label="Device capability
+token hash / student_id / expiry"];
+da[label="Device assignment snapshot
+token hash / activity_id / version"];
+a[label="Attempt
+id / student_id / activity + version
+events / metrics / timestamps"];
+t->s[label="1 to many"];s->as[label="1 to many"];s->d[label="1 to many"];d->da[label="1 to many"];s->a[label="1 to many"];cat[label="Versioned catalogue
+activity id + version",shape=note];cat->as[style=dashed,label="validated reference"];cat->a[style=dashed,label="grades events"];
+}

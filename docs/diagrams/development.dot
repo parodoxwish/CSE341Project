@@ -1,0 +1,30 @@
+digraph development {graph [bgcolor="white",pad="0.22",nodesep="0.36",ranksep="0.55",fontname="Arial",fontsize=14]; node [shape=box,style="rounded,filled",fillcolor="#edf2eb",color="#779083",fontname="Arial",fontsize=12,margin="0.17,0.12"]; edge [color="#52655e",fontname="Arial",fontsize=10,arrowsize=0.7]; rankdir=LR;
+root[label="dailysteps-ppdk/"];
+client[label="src/
+App.tsx / styles.css
+Teacher and learner screens"];
+types[label="src/exercises/
+registry.ts / types/*.tsx
+Choice, next, sequence strategies"];
+local[label="src/storage.ts / sync.ts / api.ts
+IndexedDB + upload coordinator"];
+server[label="server/
+app.mjs / db.mjs / index.mjs
+Routes, policies, persistence"];
+shared[label="shared/
+activities.json / grading.mjs
+Content + authoritative grading"];
+assets[label="public/
+pictures/*.svg / audio/*.wav
+Manifest + icon"];
+scripts[label="scripts/
+build-cache.mjs / make_assets.py
+build_docs.py / make_diagrams.mjs"];
+tests[label="tests/
+api.test.mjs / browser.mjs
+API and production browser checks"];
+docs[label="docs/ + output/
+Editable report / diagrams / PDFs
+Demo and handover materials"];
+root->{client server shared assets scripts tests docs};client->types;client->local;server->shared[label="imports"];tests->server[label="exercises",style=dashed];scripts->assets[label="generates",style=dashed];
+}

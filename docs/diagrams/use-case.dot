@@ -1,0 +1,8 @@
+digraph usecase {graph [bgcolor="white",pad="0.22",nodesep="0.36",ranksep="0.55",fontname="Arial",fontsize=14]; node [shape=box,style="rounded,filled",fillcolor="#edf2eb",color="#779083",fontname="Arial",fontsize=12,margin="0.17,0.12"]; edge [color="#52655e",fontname="Arial",fontsize=10,arrowsize=0.7]; rankdir=LR;
+teacher[label="Teacher
+(actor)",shape=box,fillcolor="#f3e5d4"];child[label="Learner
+(actor)",shape=box,fillcolor="#f3e5d4"];
+subgraph cluster_system {label="DailySteps system boundary";color="#a8b7ab";style=rounded;
+login[label="Sign in and out",shape=ellipse];students[label="Manage learner aliases",shape=ellipse];assign[label="Assign routines",shape=ellipse];prepare[label="Prepare learner device",shape=ellipse];report[label="Review / export practice",shape=ellipse];practice[label="Practise an assigned routine",shape=ellipse];hint[label="Request hint or narration",shape=ellipse];reward[label="View practice reward",shape=ellipse];sync[label="Save and synchronise practice",shape=ellipse];}
+teacher->login[dir=none];teacher->students[dir=none];teacher->assign[dir=none];teacher->prepare[dir=none];teacher->report[dir=none];child->practice[dir=none];child->hint[dir=none];child->reward[dir=none];practice->sync[label="<<include>>",style=dashed];practice->hint[label="optional",style=dashed];practice->reward[label="on completion",style=dashed];
+}

@@ -1,0 +1,164 @@
+[
+  {
+    "id": "wash-hands",
+    "version": 1,
+    "title": "Wash my hands",
+    "description": "Clean hands, one small step at a time.",
+    "category": "Personal care",
+    "icon": "hands",
+    "duration": "3–5 min",
+    "color": "sage",
+    "tasks": [
+      {
+        "id": "wash-object",
+        "type": "choice",
+        "prompt": "What do we use to wash our hands?",
+        "audio": "wash-object",
+        "hint": "Look for the soap.",
+        "options": [
+          { "id": "soap", "label": "Soap", "icon": "soap" },
+          { "id": "book", "label": "Book", "icon": "book" },
+          { "id": "bag", "label": "School bag", "icon": "bag" }
+        ],
+        "answer": "soap"
+      },
+      {
+        "id": "wash-next",
+        "type": "next",
+        "prompt": "Our hands are wet. What comes next?",
+        "audio": "wash-next",
+        "hint": "Now add some soap.",
+        "context": "Wet your hands",
+        "contextIcon": "tap",
+        "options": [
+          { "id": "dry", "label": "Dry hands", "icon": "towel" },
+          { "id": "soap", "label": "Add soap", "icon": "soap" },
+          { "id": "bag", "label": "Pack a bag", "icon": "bag" }
+        ],
+        "answer": "soap"
+      },
+      {
+        "id": "wash-order",
+        "type": "sequence",
+        "prompt": "Choose the steps in order.",
+        "audio": "order",
+        "hint": "Wet, soap, rinse, then dry.",
+        "options": [
+          { "id": "dry", "label": "Dry", "icon": "towel" },
+          { "id": "wet", "label": "Wet", "icon": "tap" },
+          { "id": "rinse", "label": "Rinse", "icon": "hands" },
+          { "id": "soap", "label": "Soap", "icon": "soap" }
+        ],
+        "answer": ["wet", "soap", "rinse", "dry"]
+      }
+    ]
+  },
+  {
+    "id": "brush-teeth",
+    "version": 1,
+    "title": "Brush my teeth",
+    "description": "Get ready for a fresh, clean smile.",
+    "category": "Personal care",
+    "icon": "tooth",
+    "duration": "3–5 min",
+    "color": "peach",
+    "tasks": [
+      {
+        "id": "brush-object",
+        "type": "choice",
+        "prompt": "What do we use to brush our teeth?",
+        "audio": "brush-object",
+        "hint": "Look for the toothbrush.",
+        "options": [
+          { "id": "towel", "label": "Towel", "icon": "towel" },
+          { "id": "brush", "label": "Toothbrush", "icon": "brush" },
+          { "id": "book", "label": "Book", "icon": "book" }
+        ],
+        "answer": "brush"
+      },
+      {
+        "id": "brush-next",
+        "type": "next",
+        "prompt": "We have a toothbrush. What comes next?",
+        "audio": "brush-next",
+        "hint": "Put toothpaste on the brush.",
+        "context": "Pick up your toothbrush",
+        "contextIcon": "brush",
+        "options": [
+          { "id": "paste", "label": "Add toothpaste", "icon": "paste" },
+          { "id": "bag", "label": "Pack a bag", "icon": "bag" },
+          { "id": "dry", "label": "Dry hands", "icon": "towel" }
+        ],
+        "answer": "paste"
+      },
+      {
+        "id": "brush-order",
+        "type": "sequence",
+        "prompt": "Choose the steps in order.",
+        "audio": "order",
+        "hint": "Pick up the brush, add toothpaste, brush, then spit.",
+        "options": [
+          { "id": "spit", "label": "Spit out", "icon": "cup" },
+          { "id": "paste", "label": "Add toothpaste", "icon": "paste" },
+          { "id": "brush", "label": "Brush teeth", "icon": "tooth" },
+          { "id": "pick", "label": "Pick up brush", "icon": "brush" }
+        ],
+        "answer": ["pick", "paste", "brush", "spit"]
+      }
+    ]
+  },
+  {
+    "id": "pack-bag",
+    "version": 1,
+    "title": "Pack my school bag",
+    "description": "Find what you need for the day ahead.",
+    "category": "Getting ready",
+    "icon": "bag",
+    "duration": "3–5 min",
+    "color": "sand",
+    "tasks": [
+      {
+        "id": "bag-object",
+        "type": "choice",
+        "prompt": "What do we put in our school bag?",
+        "audio": "bag-object",
+        "hint": "Look for the book.",
+        "options": [
+          { "id": "soap", "label": "Soap", "icon": "soap" },
+          { "id": "paste", "label": "Toothpaste", "icon": "paste" },
+          { "id": "book", "label": "Book", "icon": "book" }
+        ],
+        "answer": "book"
+      },
+      {
+        "id": "bag-next",
+        "type": "next",
+        "prompt": "Our books are in the bag. What comes next?",
+        "audio": "bag-next",
+        "hint": "Add your pencil case.",
+        "context": "Put books in your bag",
+        "contextIcon": "book",
+        "options": [
+          { "id": "pencil", "label": "Add pencil case", "icon": "pencil" },
+          { "id": "wash", "label": "Wash hands", "icon": "hands" },
+          { "id": "brush", "label": "Brush teeth", "icon": "brush" }
+        ],
+        "answer": "pencil"
+      },
+      {
+        "id": "bag-order",
+        "type": "sequence",
+        "prompt": "Choose the steps in order.",
+        "audio": "order",
+        "hint": "Open, add books, add pencil case, then close.",
+        "options": [
+          { "id": "books", "label": "Add books", "icon": "book" },
+          { "id": "close", "label": "Close bag", "icon": "bag" },
+          { "id": "open", "label": "Open bag", "icon": "bag-open" },
+          { "id": "pencil", "label": "Add pencil case", "icon": "pencil" }
+        ],
+        "answer": ["open", "books", "pencil", "close"]
+      }
+    ]
+  }
+]

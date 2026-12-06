@@ -1,0 +1,19 @@
+digraph physical {graph [bgcolor="white",pad="0.22",nodesep="0.36",ranksep="0.55",fontname="Arial",fontsize=14]; node [shape=box,style="rounded,filled",fillcolor="#edf2eb",color="#779083",fontname="Arial",fontsize=12,margin="0.17,0.12"]; edge [color="#52655e",fontname="Arial",fontsize=10,arrowsize=0.7]; rankdir=TB;
+subgraph cluster_device {label="Learner tablet / smartboard / teacher laptop";style=rounded;color="#a8b7ab";browser[label="Browser
+React client + exercise renderers"];sw[label="Service worker + Cache Storage
+HTML / JS / fonts / SVG / WAV"];idb[label="IndexedDB
+Prepared bundle / active draft
+Pending and synced attempts"];browser->sw[label="static requests"];browser->idb[label="local transactions"];}
+subgraph cluster_host {label="Single application host";style=rounded;color="#a8b7ab";tls[label="HTTPS termination
+Required for remote tablet offline APIs"];hostprocess[label="Node / Express process
+Static dist + /api
+Teacher sessions / scoped learner upload"];sqlite[label="SQLite database file
+Teachers / sessions / students
+Assignments / devices / attempts",shape=cylinder];catalog[label="Versioned catalogue
+shared/activities.json"];tls->hostprocess;hostprocess->sqlite;hostprocess->catalog;}
+browser->tls[label="HTTPS / same origin
+Online preparation, upload, reports"];offline[label="When disconnected:
+prepared learner practice continues locally",shape=note,fillcolor="#f3e5d4"];offline->idb[style=dashed];dev[label="Local demonstration:
+http://localhost:3410
+No external database service",shape=note,fillcolor="#f3e5d4"];dev->hostprocess[style=dashed];
+}

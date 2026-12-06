@@ -1,0 +1,8 @@
+node_modules
+dist
+tmp
+output
+test-results
+docs/diagrams
+*.pdf
+package-lock.json

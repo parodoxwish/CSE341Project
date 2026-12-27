@@ -78,9 +78,10 @@ async function login() {
 async function collectMetrics() {
   metrics.push(
     ...(await page.evaluate(() => {
-      const m = window.__dailyStepsMetrics;
-      window.__dailyStepsMetrics = [];
-      return m;
+      const key = 'dailysteps-timings-v1',
+        saved = JSON.parse(localStorage.getItem(key) || '[]');
+      localStorage.removeItem(key);
+      return saved;
     })),
   );
 }
@@ -276,8 +277,17 @@ try {
   console.error(e);
   await screenshot('failure').catch(() => {});
 } finally {
-  const sorted = metrics.map((m) => m.visualMs).sort((a, b) => a - b);
-  const p = (q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
+  const figures = (values) => {
+    const sorted = values.sort((a, b) => a - b);
+    const p = (q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
+    return {
+      samples: sorted.length,
+      medianMs: p(0.5),
+      p95Ms: p(0.95),
+      maxMs: p(1),
+      under100ms: sorted.length > 0 && sorted.every((v) => v < 100),
+    };
+  };
   const results = {
     generatedAt: new Date().toISOString(),
     environment: {
@@ -294,13 +304,13 @@ try {
     uncaughtErrors: errors,
     performance: {
       method:
-        'Click handler to second requestAnimationFrame callback; proxy for visual feedback, not physical display or acoustic onset.',
-      samples: metrics.length,
-      medianMs: p(0.5),
-      p95Ms: p(0.95),
-      maxMs: p(1),
-      under100ms: sorted.every((v) => v < 100),
-      audio: 'Scheduling time only; acoustic feedback latency not measured.',
+        'Answer tap to second requestAnimationFrame callback; proxy for visual feedback, not physical display.',
+      ...figures(metrics.map((m) => m.visualMs)),
+      audio: {
+        method:
+          'Answer tap to the browser "playing" event; does not include speaker delay or silence at the start of the sound file.',
+        ...figures(metrics.map((m) => m.audioMs).filter((v) => v !== null)),
+      },
       raw: metrics,
     },
   };

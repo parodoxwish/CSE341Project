@@ -204,6 +204,70 @@ try {
   assert.equal(await page.getByRole('cell', { name: 'Not measured' }).count(), 2);
   assert.equal(await page.evaluate((key) => localStorage.getItem(key), KEY), null);
   check('Clear timings removes the stored results');
+
+  // 3. Real answers recorded by the learner screen.
+  const stored = (p) => p.evaluate((key) => JSON.parse(localStorage.getItem(key) || '[]'), KEY);
+  const waitForStored = (p, count) =>
+    p.waitForFunction(
+      ([key, n]) => JSON.parse(localStorage.getItem(key) || '[]').length === n,
+      [KEY, count],
+    );
+  const startLearning = async (p) => {
+    const press = (name) => p.getByRole('button', { name, exact: true }).click();
+    await press('Overview');
+    await p.locator('#learner-select').selectOption('learner-kai');
+    await press('Prepare this device');
+    await press('Start learning');
+    await p.getByRole('button', { name: /^Wash my hands/ }).click();
+  };
+  // A wrong answer keeps the same question open, so it can be repeated.
+  const answer = (p, name) => p.getByRole('button', { name, exact: true }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await startLearning(page);
+  await answer(page, 'Book');
+  await waitForStored(page, 1);
+  assert.equal((await stored(page))[0].audioMs, null);
+  check('an answer with sound off records visual time and no audio time');
+
+  await button('Sound off').click();
+  const fetched = [];
+  page.on('request', (r) => r.url().includes('/audio/') && fetched.push(r.url()));
+  for (let n = 2; n <= 21; n++) {
+    await answer(page, 'Book');
+    await waitForStored(page, n);
+  }
+  await answer(page, 'Soap');
+  await waitForStored(page, 22);
+  const timings = (await stored(page)).slice(1);
+  assert.ok(timings.every((v) => v.visualMs > 0 && v.audioMs > 0));
+  assert.deepEqual(fetched, []);
+  check('answers with sound on record a real audio start, without fetching the sound again');
+  const list = (key) =>
+    timings
+      .map((v) => v[key])
+      .sort((a, b) => a - b)
+      .map((v) => v.toFixed(1));
+  for (const key of ['visualMs', 'audioMs'])
+    console.log(`INFO ${key} median ${list(key)[10]}, max ${list(key).at(-1)} (21 answers)`);
+
+  // Sound files that cannot load must not stop practice or look like a fast result.
+  const broken = await browser.newContext({ serviceWorkers: 'block' });
+  await broken.route('**/audio/try-again.wav', (route) => route.abort());
+  const silent = await broken.newPage();
+  silent.setDefaultTimeout(10000);
+  silent.on('pageerror', (e) => errors.push(e.message));
+  await silent.goto(page.url());
+  await silent.getByRole('button', { name: 'Open teacher workspace' }).click();
+  await silent.getByLabel('Password', { exact: true }).fill('DailySteps2026!');
+  await silent.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await silent.getByRole('button', { name: 'Sound off', exact: true }).click();
+  await startLearning(silent);
+  await answer(silent, 'Book');
+  await waitForStored(silent, 1);
+  assert.equal((await stored(silent))[0].audioMs, null);
+  await answer(silent, 'Soap');
+  await silent.getByRole('button', { name: 'Continue', exact: true }).waitFor();
+  check('a sound that cannot play is recorded as not measured and practice continues');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

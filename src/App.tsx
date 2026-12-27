@@ -6,14 +6,9 @@ import { syncAttempts } from './sync';
 import { Picture, Icon } from './illustrations';
 import { renderers } from './exercises/registry';
 import { QualityDiagnostics } from './components/QualityDiagnostics';
+import { playFeedback } from './feedbackSound';
+import { recordTiming } from './timings';
 
-type Metric = { visualMs: number; audioScheduledMs: number | null; at: string };
-declare global {
-  interface Window {
-    __dailyStepsMetrics: Metric[];
-  }
-}
-window.__dailyStepsMetrics = [];
 function isCorrect(answer: Selection, value: Selection) {
   return Array.isArray(answer)
     ? Array.isArray(value) &&
@@ -922,25 +917,23 @@ function Learner({
   }
   async function submit(selected: Selection) {
     if (!task || !current || feedback === 'correct' || busy) return;
-    const started = performance.now(),
+    // Time from the tap itself, so any delay before this handler runs is included.
+    const started = window.event?.timeStamp ?? performance.now(),
       correct = isCorrect(task.answer, selected);
     setBusy(true);
     setError('');
     setFeedback(correct ? 'correct' : 'retry');
-    let scheduled: number | null = null;
-    if (sound) {
-      const chime = new Audio(correct ? '/audio/correct.wav' : '/audio/try-again.wav');
-      scheduled = performance.now() - started;
-      void chime.play().catch(() => {});
-    }
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() =>
-        window.__dailyStepsMetrics.push({
-          visualMs: performance.now() - started,
-          audioScheduledMs: scheduled,
-          at: new Date().toISOString(),
-        }),
-      ),
+    const soundStart = sound ? playFeedback(correct) : Promise.resolve(null);
+    // The second animation frame is the closest browser estimate of feedback being on screen.
+    const visualShown = new Promise<number>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now()))),
+    );
+    void Promise.all([visualShown, soundStart]).then(([visualAt, audioAt]) =>
+      recordTiming({
+        visualMs: visualAt - started,
+        audioMs: audioAt === null ? null : audioAt - started,
+        at: new Date().toISOString(),
+      }),
     );
     const d = {
       ...current,

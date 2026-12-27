@@ -16,11 +16,16 @@ const now = () => new Date().toISOString();
 export function createApp({
   databasePath = resolve(root, 'data/dailysteps.sqlite'),
   staticPath = resolve(root, 'dist'),
+  trustProxy = process.env.TRUST_PROXY,
 } = {}) {
   const db = openDatabase(databasePath),
     app = express(),
     failures = new Map();
   app.disable('x-powered-by');
+  if (trustProxy !== undefined && trustProxy !== '') {
+    const hops = Number(trustProxy);
+    if (Number.isInteger(hops) && hops > 0) app.set('trust proxy', hops);
+  }
   app.use((req, res, next) => {
     res.set({
       'X-Content-Type-Options': 'nosniff',
@@ -91,7 +96,11 @@ export function createApp({
     );
     res.set('Set-Cookie', teacherCookie(value, 12 * 3600)).json({ username: teacher.username });
   });
-  app.get('/api/session', requireTeacher, (_req, res) => res.json({ username: 'teacher' }));
+  app.get('/api/session', requireTeacher, (req, res) => {
+    const teacher = db.prepare('SELECT username FROM teachers WHERE id=?').get(req.teacherId);
+    if (!teacher) return res.status(401).json({ error: 'Please sign in as a teacher.' });
+    res.json({ username: teacher.username });
+  });
   app.delete('/api/session', (req, res) => {
     const value = req.headers.cookie
       ?.split(';')
@@ -113,8 +122,9 @@ export function createApp({
     res.json(students);
   });
   app.post('/api/students', requireTeacher, (req, res) => {
-    const name = req.body?.name?.trim();
-    if (typeof name !== 'string' || name.length < 1 || name.length > 40)
+    const rawName = req.body?.name;
+    const name = typeof rawName === 'string' ? rawName.trim() : '';
+    if (name.length < 1 || name.length > 40)
       return res.status(400).json({ error: 'Enter a student name of 1 to 40 characters.' });
     const id = randomUUID();
     db.prepare('INSERT INTO students VALUES(?,?,?,?)').run(id, req.teacherId, name, 'leaf');

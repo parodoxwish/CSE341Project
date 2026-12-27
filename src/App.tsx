@@ -49,6 +49,25 @@ export default function App() {
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const refresh = useCallback(async () => setAttempts(await store.getAttempts()), []);
+  const viewRef = useRef(view);
+  const clearSessionPendingRef = useRef(false);
+  viewRef.current = view;
+  const clearTeacherSessionIfLearner = useCallback(() => {
+    if (viewRef.current !== 'learn') {
+      clearSessionPendingRef.current = false;
+      return;
+    }
+    clearSessionPendingRef.current = true;
+    if (!navigator.onLine) return;
+    void api('/session', { method: 'DELETE' })
+      .then(() => {
+        clearSessionPendingRef.current = false;
+      })
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (view !== 'learn') clearSessionPendingRef.current = false;
+  }, [view]);
   useEffect(() => {
     Promise.all([store.getBundle(), store.getDraft(), store.getSound(), store.getAttempts()])
       .then(([b, d, s, a]) => {
@@ -56,7 +75,11 @@ export default function App() {
         setDraft(d);
         setSound(s);
         setAttempts(a);
-        if (b) setView('learn');
+        if (b) {
+          viewRef.current = 'learn';
+          setView('learn');
+          clearTeacherSessionIfLearner();
+        }
         setLoaded(true);
       })
       .catch(() => {
@@ -65,6 +88,7 @@ export default function App() {
       });
     const on = () => {
         setOnline(true);
+        if (clearSessionPendingRef.current) clearTeacherSessionIfLearner();
         void syncAttempts(() => void refresh());
       },
       off = () => setOnline(false);
@@ -81,7 +105,7 @@ export default function App() {
       window.removeEventListener('offline', off);
       clearInterval(timer);
     };
-  }, [refresh]);
+  }, [refresh, clearTeacherSessionIfLearner]);
   async function changeSound() {
     try {
       await store.setSound(!sound);

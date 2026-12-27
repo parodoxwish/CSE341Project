@@ -204,9 +204,9 @@ export function createApp({
       activity &&
       db
         .prepare(
-          'SELECT 1 FROM device_assignments WHERE token_hash=? AND activity_id=? AND version=?',
+          'SELECT 1 FROM device_assignments da JOIN devices d ON d.token_hash=da.token_hash WHERE d.student_id=? AND da.activity_id=? AND da.version=? LIMIT 1',
         )
-        .get(tokenHash, a.activityId, a.version);
+        .get(device.student_id, a.activityId, a.version);
     if (!assigned)
       return res.status(403).json({ error: 'Activity is not available for this learner device.' });
     const previous = db.prepare('SELECT * FROM attempts WHERE id=?').get(a.id);

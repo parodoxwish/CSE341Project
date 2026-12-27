@@ -53,8 +53,8 @@ async function screenshot(name) {
   await clearCaption();
   await page.screenshot({ path: evidenceDir + '/' + name + '.png', fullPage: true });
 }
-async function audit(name) {
-  const result = await new AxeBuilder({ page })
+async function audit(name, target = page) {
+  const result = await new AxeBuilder({ page: target })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
   axe.push({
@@ -84,11 +84,15 @@ async function collectMetrics() {
     })),
   );
 }
-async function complete(activity) {
+async function complete(activity, learnerName = 'Ami', onYesNo = null) {
   await page.getByRole('button', { name: new RegExp(activity.title) }).click();
   for (let i = 0; i < activity.tasks.length; i++) {
     const task = activity.tasks[i];
     await page.getByRole('heading', { name: task.prompt, exact: true }).waitFor();
+    if (onYesNo && task.type === 'yes-no') {
+      await onYesNo();
+      onYesNo = null;
+    }
     if (Array.isArray(task.answer)) {
       for (const id of task.answer) {
         const option = task.options.find((o) => o.id === id);
@@ -111,7 +115,7 @@ async function complete(activity) {
       })
       .click();
   }
-  await page.getByRole('heading', { name: 'You did it, Ami.', exact: true }).waitFor();
+  await page.getByRole('heading', { name: `You did it, ${learnerName}.`, exact: true }).waitFor();
   await collectMetrics();
   await page.getByRole('button', { name: 'Back to my activities', exact: true }).click();
 }
@@ -224,10 +228,14 @@ try {
   await pause(1800);
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
   await page.getByRole('button', { name: 'Start learning', exact: true }).click();
-  for (const activity of activities) await complete(activity);
-  check('all three learning routines complete through their registered exercise types');
+  // 仅让 Ami 运行其默认分配的 3 个活动，避免与新增活动产生耦合
+  const defaultActivities = activities.filter((a) =>
+    ['wash-hands', 'brush-teeth', 'pack-bag'].includes(a.id),
+  );
+  for (const activity of defaultActivities) await complete(activity);
+  check('all three default learning routines complete through their registered exercise types');
   for (let round = 0; round < 2; round++)
-    for (const activity of activities) await complete(activity);
+    for (const activity of defaultActivities) await complete(activity);
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await pause(120);
@@ -265,6 +273,104 @@ try {
   check('teacher can create a learner');
   await page.setViewportSize({ width: 1440, height: 1000 });
   await screenshot('08-learner-management');
+  // 验证新增的识字与数数课程以及已正式注册的 yes-no 题型（在独立上下文中准备给 Ben，不影响 Ami 默认 3 个活动及草稿）
+  const newActivities = activities.filter((a) =>
+    ['basic-literacy', 'basic-numeracy'].includes(a.id),
+  );
+  assert.equal(newActivities.length, 2);
+  const assignStatus = await page.evaluate(async (ids) => {
+    const r = await fetch('/api/students/learner-ben/assignments', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ activityIds: ids }),
+    });
+    return r.status;
+  }, newActivities.map((a) => a.id));
+  assert.equal(assignStatus, 200);
+  const benContext = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    reducedMotion: 'reduce',
+  });
+  const benPage = await benContext.newPage();
+  benPage.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await benPage.goto(base);
+    await benPage.getByRole('button', { name: 'Open teacher workspace' }).click();
+    await benPage.getByRole('textbox', { name: 'Username', exact: true }).fill('teacher');
+    await benPage.getByLabel('Password', { exact: true }).fill('DailySteps2026!');
+    await benPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await benPage.getByRole('heading', { name: 'A good day to take small steps.' }).waitFor();
+    await benPage.locator('#learner-select').selectOption('learner-ben');
+    await benPage.getByRole('button', { name: 'Prepare this device', exact: true }).click();
+    await benPage.getByText('Ben’s activities are saved on this device.', { exact: true }).waitFor();
+    await benPage.getByRole('button', { name: 'Start learning', exact: true }).click();
+    await benPage.getByRole('heading', { name: 'Hello, Ben.' }).waitFor();
+    await benPage.screenshot({ path: evidenceDir + '/09-ben-activities.png', fullPage: true });
+    let auditedYesNo = false;
+    for (const activity of newActivities) {
+      await benPage.getByRole('button', { name: new RegExp(activity.title) }).click();
+      for (let i = 0; i < activity.tasks.length; i++) {
+        const task = activity.tasks[i];
+        await benPage.getByRole('heading', { name: task.prompt, exact: true }).waitFor();
+        if (!auditedYesNo && task.type === 'yes-no') {
+          auditedYesNo = true;
+          await benPage.screenshot({ path: evidenceDir + '/10-yes-no-exercise.png', fullPage: true });
+          await audit('exercise yes-no', benPage);
+        }
+        if (Array.isArray(task.answer)) {
+          for (const id of task.answer) {
+            const option = task.options.find((o) => o.id === id);
+            await benPage.getByRole('button', { name: new RegExp(option.label + '$') }).click();
+          }
+          await benPage.getByRole('button', { name: 'Check order', exact: true }).click();
+        } else {
+          await benPage
+            .getByRole('button', {
+              name: task.options.find((o) => o.id === task.answer).label,
+              exact: true,
+            })
+            .click();
+        }
+        await benPage.getByText('That’s right. Well done!', { exact: true }).waitFor();
+        await pause(70);
+        await benPage
+          .getByRole('button', {
+            name: i === activity.tasks.length - 1 ? 'Finish activity' : 'Continue',
+            exact: true,
+          })
+          .click();
+      }
+      await benPage.getByRole('heading', { name: 'You did it, Ben.', exact: true }).waitFor();
+      await benPage.getByRole('button', { name: 'Back to my activities', exact: true }).click();
+    }
+    await benPage.waitForFunction(async () => {
+      const idb = await new Promise((r, j) => {
+        const q = indexedDB.open('dailysteps-v1');
+        q.onsuccess = () => r(q.result);
+        q.onerror = () => j(q.error);
+      });
+      return new Promise((r) => {
+        const q = idb.transaction('attempts').objectStore('attempts').getAll();
+        q.onsuccess = () => {
+          idb.close();
+          r(q.result.length === 2 && q.result.every((a) => a.syncState === 'synced'));
+        };
+      });
+    });
+    const benRecords = db
+      .prepare('SELECT activity_id, points FROM attempts WHERE student_id = ? ORDER BY activity_id')
+      .all('learner-ben');
+    assert.deepEqual(
+      benRecords.map((r) => ({ activity_id: r.activity_id, points: r.points })),
+      [
+        { activity_id: 'basic-literacy', points: 10 },
+        { activity_id: 'basic-numeracy', points: 10 },
+      ],
+    );
+    check('new literacy and numeracy activities complete through the registered yes-no renderer');
+  } finally {
+    await benContext.close();
+  }
   const violations = axe.flatMap((a) => a.violations.map((v) => ({ ...v, screen: a.screen })));
   assert.equal(violations.length, 0, 'Accessibility violations: ' + JSON.stringify(violations));
   check('automated WCAG checks have no detected violations across audited screens');

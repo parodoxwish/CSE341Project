@@ -160,5 +160,112 @@
         "answer": ["open", "books", "pencil", "close"]
       }
     ]
+  },
+  {
+    "id": "basic-literacy",
+    "version": 1,
+    "title": "Match words and pictures",
+    "description": "Recognise simple everyday words with pictures.",
+    "category": "Basic literacy",
+    "icon": "apple",
+    "duration": "2–3 min",
+    "color": "sage",
+    "tasks": [
+      {
+        "id": "lit-yes-no",
+        "type": "yes-no",
+        "prompt": "Is this picture an apple?",
+        "audio": "lit-yes-no",
+        "hint": "Look closely at the red fruit with a leaf.",
+        "context": "Apple",
+        "contextIcon": "apple",
+        "options": [
+          { "id": "yes", "label": "Yes", "icon": "yes" },
+          { "id": "no", "label": "No", "icon": "no" }
+        ],
+        "answer": "yes"
+      },
+      {
+        "id": "lit-word",
+        "type": "choice",
+        "prompt": "Which picture matches the word cat?",
+        "audio": "lit-word",
+        "hint": "Look for the animal with pointy ears.",
+        "options": [
+          { "id": "apple", "label": "Apple", "icon": "apple" },
+          { "id": "cat", "label": "Cat", "icon": "cat" },
+          { "id": "ball", "label": "Ball", "icon": "ball" }
+        ],
+        "answer": "cat"
+      },
+      {
+        "id": "lit-ball",
+        "type": "yes-no",
+        "prompt": "Is this picture a school bag?",
+        "audio": "lit-ball",
+        "hint": "Look at the round toy in the picture.",
+        "context": "Check the picture",
+        "contextIcon": "ball",
+        "options": [
+          { "id": "yes", "label": "Yes", "icon": "yes" },
+          { "id": "no", "label": "No", "icon": "no" }
+        ],
+        "answer": "no"
+      }
+    ]
+  },
+  {
+    "id": "basic-numeracy",
+    "version": 1,
+    "title": "Count everyday things",
+    "description": "Count objects and order numbers from one to three.",
+    "category": "Basic numeracy",
+    "icon": "stars-3",
+    "duration": "2–3 min",
+    "color": "peach",
+    "tasks": [
+      {
+        "id": "num-yes-no",
+        "type": "yes-no",
+        "prompt": "Are there three stars here?",
+        "audio": "num-yes-no",
+        "hint": "Point and count: one, two, three.",
+        "context": "Count the stars",
+        "contextIcon": "stars-3",
+        "options": [
+          { "id": "yes", "label": "Yes", "icon": "yes" },
+          { "id": "no", "label": "No", "icon": "no" }
+        ],
+        "answer": "yes"
+      },
+      {
+        "id": "num-count",
+        "type": "next",
+        "prompt": "How many stars do you see?",
+        "audio": "num-count",
+        "hint": "Count the stars one by one to reach three.",
+        "context": "Count these stars",
+        "contextIcon": "stars-3",
+        "options": [
+          { "id": "one", "label": "One", "icon": "num-1" },
+          { "id": "two", "label": "Two", "icon": "num-2" },
+          { "id": "three", "label": "Three", "icon": "num-3" }
+        ],
+        "answer": "three"
+      },
+      {
+        "id": "num-order",
+        "type": "sequence",
+        "prompt": "Put the numbers in order from one to three.",
+        "audio": "num-order",
+        "hint": "Start with one, then two, then three.",
+        "options": [
+          { "id": "three", "label": "Three", "icon": "num-3" },
+          { "id": "one", "label": "One", "icon": "num-1" },
+          { "id": "two", "label": "Two", "icon": "num-2" }
+        ],
+        "answer": ["one", "two", "three"]
+      }
+    ]
   }
 ]

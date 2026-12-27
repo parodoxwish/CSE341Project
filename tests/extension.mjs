@@ -24,17 +24,18 @@ if (!existsSync(resolve(destination, 'node_modules')))
   symlinkSync(resolve('node_modules'), resolve(destination, 'node_modules'), 'junction');
 const hash = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const before = hash('src/App.tsx');
-const module = readFileSync('examples/yes-no.tsx', 'utf8').replace(
-  "'../src/types'",
-  "'../../types'",
-);
-writeFileSync(resolve(destination, 'src/exercises/types/yes-no.tsx'), module);
+// yes-no 已正式接入主仓库；在隔离副本中追加第 5 个题型 quick-check 验证扩展性
+const module = readFileSync('examples/yes-no.tsx', 'utf8')
+  .replace("'../src/types'", "'../../types'")
+  .replaceAll('YesNo', 'QuickCheck')
+  .replace("'yes-no'", "'quick-check'");
+writeFileSync(resolve(destination, 'src/exercises/types/quick-check.tsx'), module);
 const catalogue = JSON.parse(readFileSync('shared/activities.json', 'utf8'));
 catalogue.push({
   id: 'tidy-up',
   version: 1,
   title: 'Put things away',
-  description: 'Try a new yes or no exercise.',
+  description: 'Try a new quick check exercise.',
   category: 'Getting ready',
   icon: 'book',
   color: 'sage',
@@ -42,7 +43,7 @@ catalogue.push({
   tasks: [
     {
       id: 'tidy-book',
-      type: 'yes-no',
+      type: 'quick-check',
       prompt: 'Does a book belong in a school bag?',
       audio: 'bag-object',
       hint: 'A book goes in your school bag.',
@@ -107,7 +108,7 @@ try {
   assert.equal(hash('src/App.tsx'), before);
   assert.equal(hash(resolve(destination, 'src/App.tsx')), before);
   checks.push(
-    'Added a fourth activity and a fourth exercise renderer in an isolated copy.',
+    'Added a sixth activity and a fifth exercise renderer (quick-check) in an isolated copy.',
     'Existing learner engine file is byte-for-byte unchanged.',
     'New renderer showed incorrect and correct feedback through the existing engine.',
     'Existing server validation graded the choice-compatible new task and stored one record.',
@@ -120,7 +121,7 @@ try {
         generatedAt: new Date().toISOString(),
         status: 'passed',
         engineSha256: before,
-        changedFiles: ['shared/activities.json', 'src/exercises/types/yes-no.tsx'],
+        changedFiles: ['shared/activities.json', 'src/exercises/types/quick-check.tsx'],
         checks,
         limitations:
           'New renderer uses the existing string-answer grading contract; arbitrary new scoring models are outside this proof.',

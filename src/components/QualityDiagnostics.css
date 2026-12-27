@@ -1,0 +1,17 @@
+.quality-diagnostics {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.quality-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.quality-heading h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}

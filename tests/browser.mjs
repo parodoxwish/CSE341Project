@@ -211,7 +211,7 @@ try {
   await page.getByRole('button', { name: 'Teacher area', exact: true }).click();
   await login();
   await page.getByRole('button', { name: 'Practice reports', exact: true }).click();
-  await page.getByRole('table').waitFor();
+  await page.getByRole('table', { name: 'Completed learning activity records' }).waitFor();
   await screenshot('07-practice-report');
   await audit('teacher report');
   assert.equal(db.prepare('SELECT first_correct FROM attempts').get().first_correct, 2);

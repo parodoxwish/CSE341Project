@@ -5,6 +5,7 @@ import * as store from './storage';
 import { syncAttempts } from './sync';
 import { Picture, Icon } from './illustrations';
 import { renderers } from './exercises/registry';
+import { QualityDiagnostics } from './components/QualityDiagnostics';
 
 type Metric = { visualMs: number; audioScheduledMs: number | null; at: string };
 declare global {
@@ -335,7 +336,10 @@ function Teacher({
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
     [newName, setNewName] = useState(''),
-    [filter, setFilter] = useState('all');
+    [filter, setFilter] = useState('all'),
+    // Ticks not saved yet, by learner. A learner with no entry has no changes.
+    [unsaved, setUnsaved] = useState<Record<string, string[]>>({}),
+    [saving, setSaving] = useState(false);
   async function load() {
     try {
       const [s, a, r] = await Promise.all([
@@ -361,6 +365,59 @@ function Teacher({
     accuracy = totalTasks
       ? Math.round((records.reduce((n, r) => n + r.firstCorrect, 0) / totalTasks) * 100)
       : null;
+  const hasUnsaved = Boolean(unsaved[selected]);
+  function withoutUnsaved(id: string) {
+    setUnsaved((current) => {
+      const { [id]: _removed, ...rest } = current;
+      return rest;
+    });
+  }
+  function toggleActivity(s: Student, activityId: string) {
+    const saved = s.assignments.map((v) => v.activityId),
+      ticked = unsaved[s.id] || saved,
+      ids = ticked.includes(activityId)
+        ? ticked.filter((id) => id !== activityId)
+        : [...ticked, activityId];
+    setMessage('');
+    if (ids.length === saved.length && ids.every((id) => saved.includes(id))) withoutUnsaved(s.id);
+    else setUnsaved((current) => ({ ...current, [s.id]: ids }));
+  }
+  async function saveAssignments(s: Student) {
+    const ids = unsaved[s.id];
+    if (!ids || saving) return;
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      await api('/students/' + s.id + '/assignments', {
+        method: 'PUT',
+        body: JSON.stringify({ activityIds: ids }),
+      });
+      setStudents((current) =>
+        current.map((v) =>
+          v.id === s.id
+            ? {
+                ...v,
+                assignments: activities
+                  .filter((a) => ids.includes(a.id))
+                  .map((a) => ({ activityId: a.id, version: a.version })),
+              }
+            : v,
+        ),
+      );
+      withoutUnsaved(s.id);
+      setMessage('Assignments saved. Prepare the learner device again before the next practice.');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+  function chooseLearner(id: string) {
+    setSelected(id);
+    setMessage(Object.keys(unsaved).length ? 'Unsaved activity ticks were cleared.' : '');
+    setUnsaved({});
+  }
   async function prepare() {
     setBusy(true);
     setError('');
@@ -374,6 +431,11 @@ function Teacher({
     } finally {
       setBusy(false);
     }
+  }
+  // A leading apostrophe stops spreadsheets running exported text as a formula.
+  function csvCell(value: string | number) {
+    const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? "'" + value : value;
+    return '"' + String(text).replaceAll('"', '""') + '"';
   }
   function exportReport() {
     const rows = [
@@ -398,9 +460,7 @@ function Teacher({
         r.points,
       ]),
     ];
-    const csv = rows
-      .map((row) => row.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(','))
-      .join('\r\n');
+    const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const link = document.createElement('a');
     link.href = url;
@@ -513,7 +573,8 @@ function Teacher({
                 <select
                   id="learner-select"
                   value={selected}
-                  onChange={(e) => setSelected(e.target.value)}
+                  disabled={saving}
+                  onChange={(e) => chooseLearner(e.target.value)}
                 >
                   {students.map((s) => (
                     <option value={s.id} key={s.id}>
@@ -522,7 +583,12 @@ function Teacher({
                   ))}
                 </select>
                 <div className="prepare-actions">
-                  <button className="button" disabled={busy || !selected} onClick={prepare}>
+                  <button
+                    className="button"
+                    disabled={busy || !selected || hasUnsaved}
+                    aria-describedby={hasUnsaved ? 'unsaved-hint' : undefined}
+                    onClick={prepare}
+                  >
                     {busy ? 'Preparing…' : 'Prepare this device'}
                     <Icon name="download" />
                   </button>
@@ -533,6 +599,11 @@ function Teacher({
                     </button>
                   )}
                 </div>
+                {hasUnsaved && (
+                  <p className="small-note" id="unsaved-hint" role="status">
+                    {student?.name} has unsaved ticks. Save assignments in Learners first.
+                  </p>
+                )}
                 <p className="small-note">
                   {offlineReady
                     ? 'Application and audio cached for offline use.'
@@ -619,34 +690,30 @@ function Teacher({
                     <h2>{s.name}</h2>
                     <p>{records.filter((r) => r.studentId === s.id).length} completed practices</p>
                   </div>
-                  <fieldset>
+                  <fieldset disabled={saving}>
                     <legend>Assigned activities for {s.name}</legend>
                     {activities.map((a) => (
                       <label className="checkbox-label" key={a.id}>
                         <input
                           type="checkbox"
-                          checked={s.assignments.some((v) => v.activityId === a.id)}
-                          onChange={async (e) => {
-                            const ids = e.target.checked
-                              ? [...s.assignments.map((v) => v.activityId), a.id]
-                              : s.assignments.map((v) => v.activityId).filter((id) => id !== a.id);
-                            try {
-                              await api('/students/' + s.id + '/assignments', {
-                                method: 'PUT',
-                                body: JSON.stringify({ activityIds: ids }),
-                              });
-                              await load();
-                              setMessage(
-                                'Assignments saved. Prepare the learner device again before the next practice.',
-                              );
-                            } catch (e) {
-                              setError((e as Error).message);
-                            }
-                          }}
+                          checked={
+                            unsaved[s.id]
+                              ? unsaved[s.id].includes(a.id)
+                              : s.assignments.some((v) => v.activityId === a.id)
+                          }
+                          onChange={() => toggleActivity(s, a.id)}
                         />
                         {a.title}
                       </label>
                     ))}
+                    <button
+                      className="button secondary"
+                      aria-label={'Save assignments for ' + s.name}
+                      disabled={!unsaved[s.id]}
+                      onClick={() => void saveAssignments(s)}
+                    >
+                      Save assignments
+                    </button>
                   </fieldset>
                 </section>
               ))}
@@ -729,6 +796,7 @@ function Teacher({
               tasks where a hint was used before completion. Each completed practice earns 10
               points; re-uploading the same record earns no extra points.
             </p>
+            <QualityDiagnostics />
           </>
         )}
       </main>

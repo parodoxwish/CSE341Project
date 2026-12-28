@@ -120,6 +120,13 @@ export function createApp({
     db.prepare('INSERT INTO students VALUES(?,?,?,?)').run(id, req.teacherId, name, 'leaf');
     res.status(201).json({ id, name, avatar: 'leaf', assignments: [] });
   });
+  app.patch('/api/students/:id', requireTeacher, ownedStudent, (req, res) => {
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (name.length < 1 || name.length > 40)
+      return res.status(400).json({ error: 'Enter a student name of 1 to 40 characters.' });
+    db.prepare('UPDATE students SET name=? WHERE id=?').run(name, req.student.id);
+    res.json({ id: req.student.id, name });
+  });
   app.put('/api/students/:id/assignments', requireTeacher, ownedStudent, (req, res) => {
     const ids = req.body?.activityIds;
     if (

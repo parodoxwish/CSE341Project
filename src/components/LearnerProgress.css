@@ -1,0 +1,24 @@
+.progress-summary {
+  margin-bottom: 36px;
+}
+.progress-summary h2 {
+  margin: 0 0 16px;
+  font-size: 1.3rem;
+}
+.learner-info .text-button {
+  min-height: 48px;
+}
+.rename-learner {
+  display: grid;
+  gap: 8px;
+  max-width: 320px;
+  margin-top: 12px;
+}
+.rename-learner input {
+  width: 100%;
+}
+.rename-learner > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

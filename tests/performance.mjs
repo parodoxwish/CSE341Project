@@ -177,6 +177,73 @@ try {
   assert.ok(!csv.includes('"=1+1"'));
   check('CSV export does not let a learner name run as a formula');
 
+  // Learner progress and renaming (M12). Ben has the one stored record.
+  const progress = page.getByRole('table', { name: 'Practice totals for each learner' });
+  assert.match(
+    await progress.getByRole('row', { name: /^=1\+1/ }).innerText(),
+    /1\s+100%\s+10\s+\d+ Dec 2026/,
+  );
+  assert.match(await progress.getByRole('row', { name: /^Ami/ }).innerText(), /No practice yet/);
+  await page.locator('#report-student').selectOption('learner-ami');
+  assert.equal(await progress.getByRole('row').count(), 2);
+  await page.locator('#report-student').selectOption('all');
+  await audit();
+  check('progress summary shows totals for each learner and follows the filter');
+
+  const nameOf = (id) => db.prepare('SELECT name FROM students WHERE id=?').get(id).name;
+  await button('Learners').click();
+  await boxes.nth(0).click();
+  await button('Rename Ami').click();
+  const nameBox = page.getByLabel('New name for Ami');
+  assert.ok(await nameBox.evaluate((e) => e === document.activeElement));
+  assert.ok(await button('Save name').isDisabled());
+  await nameBox.fill('Wrong');
+  await nameBox.press('Escape');
+  assert.ok(await button('Rename Ami').evaluate((e) => e === document.activeElement));
+  assert.equal(nameOf('learner-ami'), 'Ami');
+  await button('Rename Ami').click();
+  await nameBox.fill('  Amira  ');
+  await audit();
+  await page.route('**/api/students/learner-ami', (route) => route.abort());
+  await button('Save name').click();
+  await page.getByRole('alert').waitFor();
+  assert.equal(await nameBox.inputValue(), '  Amira  ');
+  await page.unroute('**/api/students/learner-ami');
+  await button('Save name').click();
+  await page.getByText(/^Name saved\./).waitFor();
+  assert.equal(nameOf('learner-ami'), 'Amira');
+  assert.ok(await button('Save assignments for Amira').isEnabled());
+  await page
+    .getByRole('group', { name: 'Assigned activities for Amira' })
+    .getByRole('checkbox')
+    .nth(0)
+    .click();
+  check('a learner can be renamed without losing unsaved ticks');
+
+  const rename = (id, name) =>
+    page.evaluate(
+      async ([id, name]) =>
+        (
+          await fetch('/api/students/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name }),
+          })
+        ).status,
+      [id, name],
+    );
+  for (const bad of ['   ', 'x'.repeat(41), 7, null])
+    assert.equal(await rename('learner-ami', bad), 400);
+  assert.equal(await rename('no-such-learner', 'Name'), 404);
+  const signedOut = await fetch(page.url() + 'api/students/learner-ami', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{"name":"Name"}',
+  });
+  assert.equal(signedOut.status, 401);
+  assert.equal(nameOf('learner-ami'), 'Amira');
+  check('the server rejects invalid names, unknown learners and signed-out requests');
+
   await page.evaluate(
     ([key, value]) => localStorage.setItem(key, value),
     [

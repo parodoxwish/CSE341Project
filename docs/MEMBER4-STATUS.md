@@ -1,17 +1,17 @@
 # No. 4 status report: QA4 Performance and teacher-side fixes
 
-**Owner:** Song Bo · **Date:** 27 December 2026 · **Branch:** `fix/performance` (not merged into `main` yet)
+**Owner:** Song Bo · **Date:** 28 December 2026 · **Branch:** `fix/performance` (not merged into `main` yet)
 
 ## Summary
 
-M14, M11 and L9 are done. No. 3 agreed to the `submit()` change, so the timing card now shows real results.
+M14, M11, L9 and M12 are done. No. 3 agreed to the `submit()` change, so the timing card now shows real results.
 
 | Item | Status | What is left |
 |---|---|---|
 | M14 Real feedback timing | **Done** | Collect results on the demo tablet if possible |
 | M11 Save assignments | **Done** | Nothing |
 | L9 Safe CSV export (optional) | **Done** | Nothing |
-| M12 Rename / progress summary (optional) | **Not started** | Group OK to skip it |
+| M12 Rename / progress summary (optional) | **Done** | Nothing |
 
 ## Done
 
@@ -38,13 +38,19 @@ M14, M11 and L9 are done. No. 3 agreed to the `submit()` change, so the timing c
 ### Safe CSV export (L9)
 - Exported text such as `=1+1` is no longer run as a formula by spreadsheet programs.
 
+### Rename and progress summary (M12)
+- **Learners** has a **Rename** button for each learner. Ticks, records and points are kept.
+- A device that is already prepared shows the old name until it is prepared again.
+- **Practice reports** has a **Progress by learner** table: practices, first-try accuracy, total points and last practice.
+- The server has one new route, `PATCH /api/students/:id`, for the signed-in teacher's own learners only.
+- Archiving or deleting learners is not included.
+
 ## Still waiting
 
 | Who | What is needed | Why |
 |---|---|---|
 | **No. 5** | Add `tests/performance.mjs` to `test:all` in `package.json` | So these tests run with everyone's |
 | **No. 1 and No. 2** | Merge by 28 December | So this branch can be updated before its PR on 29 December |
-| **Everyone** | OK to skip M12 | Renaming needs `server/app.mjs`, which No. 1 and No. 2 are changing |
 
 ## Timing results
 
@@ -63,11 +69,11 @@ Measured on 27 December 2026 on a Windows 11 computer with headless Microsoft Ed
 
 ## Test results
 
-Run on 27 December 2026 on Windows 11 with headless Microsoft Edge.
+Run on 28 December 2026 on Windows 11 with headless Microsoft Edge.
 
 | Test | Result |
 |---|---|
-| `tests/performance.mjs` (new) | 14 of 14 checks passed |
+| `tests/performance.mjs` (new) | 17 of 17 checks passed |
 | `tests/api.test.mjs` | 12 of 12 tests passed |
 | `tests/browser.mjs` | 13 of 13 checks passed |
 | `tests/extension.mjs` | 4 of 4 checks passed |
@@ -83,5 +89,7 @@ Run on 27 December 2026 on Windows 11 with headless Microsoft Edge.
 | `src/timings.ts` | New: stores and summarises timings |
 | `src/feedbackSound.ts` | New: preloads and plays the correct and try-again sounds |
 | `src/components/QualityDiagnostics.tsx` and `.css` | New: timing card |
+| `src/components/RenameLearner.tsx`, `ProgressSummary.tsx`, `LearnerProgress.css` | New: rename form and progress table |
+| `server/app.mjs` | New rename route only. **No. 1 and No. 2, please note.** |
 | `tests/performance.mjs` | New: tests for this work |
 | `tests/browser.mjs` | Names the reports table, and saves the real visual and audio timings in the test results. **No. 5, please note.** |

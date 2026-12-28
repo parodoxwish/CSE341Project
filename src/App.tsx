@@ -5,7 +5,9 @@ import * as store from './storage';
 import { syncAttempts } from './sync';
 import { Picture, Icon } from './illustrations';
 import { renderers } from './exercises/registry';
+import { ProgressSummary } from './components/ProgressSummary';
 import { QualityDiagnostics } from './components/QualityDiagnostics';
+import { RenameLearner } from './components/RenameLearner';
 import { playFeedback } from './feedbackSound';
 import { recordTiming } from './timings';
 
@@ -408,6 +410,15 @@ function Teacher({
       setSaving(false);
     }
   }
+  // Update the name in place so unsaved ticks are kept.
+  function renamed(id: string, name: string) {
+    setStudents((current) => current.map((v) => (v.id === id ? { ...v, name } : v)));
+    setRecords((current) =>
+      current.map((r) => (r.studentId === id ? { ...r, studentName: name } : r)),
+    );
+    setError('');
+    setMessage('Name saved. A device already prepared shows the old name until prepared again.');
+  }
   function chooseLearner(id: string) {
     setSelected(id);
     setMessage(Object.keys(unsaved).length ? 'Unsaved activity ticks were cleared.' : '');
@@ -684,6 +695,11 @@ function Teacher({
                   <div className="learner-info">
                     <h2>{s.name}</h2>
                     <p>{records.filter((r) => r.studentId === s.id).length} completed practices</p>
+                    <RenameLearner
+                      id={s.id}
+                      name={s.name}
+                      onRenamed={(name) => renamed(s.id, name)}
+                    />
                   </div>
                   <fieldset disabled={saving}>
                     <legend>Assigned activities for {s.name}</legend>
@@ -738,6 +754,10 @@ function Teacher({
                 Export CSV
               </button>
             </div>
+            <ProgressSummary
+              students={students.filter((s) => filter === 'all' || s.id === filter)}
+              records={records}
+            />
             {shown.length ? (
               <div className="table-wrap">
                 <table>

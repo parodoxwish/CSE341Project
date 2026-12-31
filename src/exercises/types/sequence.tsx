@@ -1,27 +1,35 @@
 import { useState } from 'react';
 import { Picture, Icon } from '../../illustrations';
-import type { RendererProps } from '../../types';
-function Sequence({ task, disabled, onSubmit }: RendererProps) {
-  const [selected, setSelected] = useState<string[]>([]);
+import type { RendererProps } from '../registry';
+import { AnswerMark } from '../Feedback';
+
+function Sequence({ task, disabled, onSubmit, reviewed }: RendererProps) {
+  const [selected, setSelected] = useState<string[]>(Array.isArray(reviewed) ? reviewed : []);
+  // Editing creates a new array, so marks only describe the submitted order.
+  const checked = selected === reviewed;
   return (
     <>
-      <p className="sequence-help">Tap a picture for step 1, then step 2, and so on.</p>
       <div className="choices sequence">
-        {task.options.map((o) => {
-          const index = selected.indexOf(o.id);
+        {task.options.map((option) => {
+          const index = selected.indexOf(option.id);
+          const correct = task.answer[index] === option.id;
           return (
             <button
               className={'choice ' + (index >= 0 ? 'chosen' : '')}
               aria-pressed={index >= 0}
-              key={o.id}
+              aria-description={checked ? (correct ? 'Correct step' : 'Try again') : undefined}
+              key={option.id}
               disabled={disabled}
               onClick={() =>
-                setSelected(index >= 0 ? selected.filter((v) => v !== o.id) : [...selected, o.id])
+                setSelected(
+                  index >= 0 ? selected.filter((v) => v !== option.id) : [...selected, option.id],
+                )
               }
             >
               <span className="order-number">{index >= 0 ? index + 1 : '–'}</span>
-              <Picture name={o.icon} />
-              <span>{o.label}</span>
+              {checked && <AnswerMark correct={correct} />}
+              <Picture name={option.icon} />
+              <span>{option.label}</span>
             </button>
           );
         })}

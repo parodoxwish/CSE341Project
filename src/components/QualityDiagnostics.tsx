@@ -64,10 +64,7 @@ export function QualityDiagnostics() {
           </tbody>
         </table>
       </div>
-      <p className="small-note">
-        Browser estimate, does not include speaker delay. Latest 100 answers, kept on this device
-        only, without learner names. Audio is not measured when sound is off.
-      </p>
+      <p className="small-note">Browser estimate, does not include speaker delay.</p>
     </section>
   );
 }

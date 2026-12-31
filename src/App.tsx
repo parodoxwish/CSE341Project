@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Activity, Attempt, Bundle, Draft, RecordRow, Selection, Student } from './types';
 import { api } from './api';
 import * as store from './storage';
 import { syncAttempts } from './sync';
 import { Picture, Icon } from './illustrations';
+import { PictureHint } from './exercises/Feedback';
 import { renderers } from './exercises/registry';
 import { ProgressSummary } from './components/ProgressSummary';
 import { QualityDiagnostics } from './components/QualityDiagnostics';
@@ -144,7 +145,7 @@ export default function App() {
                 setView('login');
               }}
             >
-              Teacher area <Icon name="logout" />
+              Teacher sign in <Icon name="lock" />
             </button>
           )}
         </div>
@@ -163,10 +164,6 @@ export default function App() {
               <br />
               Everyday confidence.
             </h1>
-            <p>
-              A quiet space to practise daily routines, with pictures, sound and a little
-              encouragement.
-            </p>
             <button className="button" onClick={() => setView('login')}>
               Open teacher workspace <Icon name="arrow" />
             </button>
@@ -175,22 +172,15 @@ export default function App() {
                 Continue as {bundle.student.name}
               </button>
             )}
-            <p className="small-note">
-              Made for guided learning at PPDK USM.
-              <br />
-              Teachers prepare activities before handing over the tablet.
-            </p>
           </div>
           <div className="welcome-art">
             <div className="art-sheet">
               <Picture name="hands" />
-              <h2>One thing at a time.</h2>
               <div className="art-objects">
                 <Picture name="soap" />
                 <Picture name="brush" />
                 <Picture name="bag" />
               </div>
-              <p>Look. Listen. Try.</p>
             </div>
           </div>
         </main>
@@ -206,6 +196,8 @@ export default function App() {
       )}
       {view === 'teacher' && (
         <Teacher
+          sound={sound}
+          onToggleSound={changeSound}
           bundle={bundle}
           offlineReady={offlineReady}
           onPrepared={prepared}
@@ -228,14 +220,6 @@ export default function App() {
           onChange={() => void refresh()}
         />
       )}
-      <footer className="footer">
-        <span>DailySteps · PPDK learning prototype</span>
-        <span>
-          {view === 'learn'
-            ? 'Go at your own pace.'
-            : 'Demonstration students · No real child data'}
-        </span>
-      </footer>
     </>
   );
 }
@@ -251,11 +235,7 @@ function Login({ onSuccess, onBack }: { onSuccess: () => void; onBack: () => voi
         <button className="text-button" onClick={onBack}>
           <Icon name="back" /> Back
         </button>
-        <h1>
-          A little preparation.
-          <br />A good start.
-        </h1>
-        <p>Sign in to choose a learner, prepare their activities and review practice.</p>
+        <h1>Teacher sign in</h1>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -301,23 +281,25 @@ function Login({ onSuccess, onBack }: { onSuccess: () => void; onBack: () => voi
             <Icon name="arrow" />
           </button>
         </form>
-        <p className="small-note">Use the demonstration account in the project README.</p>
       </section>
       <div className="login-art">
         <Picture name="bag" />
-        <p>Ready for the next small step.</p>
       </div>
     </main>
   );
 }
 
 function Teacher({
+  sound,
+  onToggleSound,
   bundle,
   offlineReady,
   onPrepared,
   onLaunch,
   onLogout,
 }: {
+  sound: boolean;
+  onToggleSound: () => Promise<void>;
   bundle?: Bundle;
   offlineReady: boolean;
   onPrepared: (b: Bundle) => Promise<void>;
@@ -334,6 +316,7 @@ function Teacher({
     [busy, setBusy] = useState(false),
     [newName, setNewName] = useState(''),
     [filter, setFilter] = useState('all'),
+    [expanded, setExpanded] = useState<Record<string, boolean>>({}),
     // Ticks not saved yet, by learner. A learner with no entry has no changes.
     [unsaved, setUnsaved] = useState<Record<string, string[]>>({}),
     [saving, setSaving] = useState(false);
@@ -500,12 +483,6 @@ function Teacher({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <Icon name="leaf" />
-          <p>
-            Progress grows
-            <br />
-            with practice.
-          </p>
           <button
             className="text-button"
             onClick={() => void onLogout().catch((e) => setError(e.message))}
@@ -521,20 +498,11 @@ function Teacher({
               {tab === 'overview'
                 ? 'A good day to take small steps.'
                 : tab === 'learners'
-                  ? 'Make room for every learner.'
+                  ? 'Learners'
                   : tab === 'activities'
-                    ? 'Everyday skills, made simple.'
-                    : 'See the practice behind the progress.'}
+                    ? 'Activity library'
+                    : 'Practice reports'}
             </h1>
-            <p>
-              {tab === 'overview'
-                ? 'Prepare a learner’s space, then let them explore at their own pace.'
-                : tab === 'learners'
-                  ? 'Choose activities and prepare a tablet for each learner.'
-                  : tab === 'activities'
-                    ? 'Three familiar routines. Pictures, clear steps and optional sound.'
-                    : 'First-try accuracy, repeated attempts and prompts tell different parts of the story.'}
-            </p>
           </div>
           <button className="button secondary compact" onClick={() => void load()}>
             <Icon name="refresh" /> Refresh
@@ -566,15 +534,10 @@ function Teacher({
                 <strong>{accuracy === null ? '—' : accuracy + '%'}</strong>
                 <span>First-try accuracy</span>
               </div>
-              <p>Practice records describe activity performance, not real-world mastery.</p>
             </div>
             <section className="prepare-section">
               <div className="prepare-copy">
-                <h2>Set up a learning moment.</h2>
-                <p>
-                  Choose a learner and save their assigned activities on this tablet. Starting
-                  learner mode signs you out.
-                </p>
+                <h2>Device setup</h2>
                 <label htmlFor="learner-select">Learner</label>
                 <select
                   id="learner-select"
@@ -588,6 +551,10 @@ function Teacher({
                     </option>
                   ))}
                 </select>
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={sound} onChange={onToggleSound} />
+                  Play answer sounds on this device
+                </label>
                 <div className="prepare-actions">
                   <button
                     className="button"
@@ -611,19 +578,16 @@ function Teacher({
                   </p>
                 )}
                 <p className="small-note">
-                  {offlineReady
-                    ? 'Application and audio cached for offline use.'
-                    : 'Offline cache is preparing. Offline mode requires a production build.'}
+                  {offlineReady ? 'Ready offline' : 'Preparing offline access…'}
                 </p>
               </div>
               <div className="prepare-visual">
                 <Picture name="hands" />
-                <span>{student?.name || 'Your learner'}’s next small step</span>
                 <p>{student?.assignments.length || 0} assigned activities</p>
               </div>
             </section>
             <section className="section-heading">
-              <h2>Learning for everyday life</h2>
+              <h2>Activities</h2>
               <button className="text-button" onClick={() => setTab('activities')}>
                 View library
                 <Icon name="arrow" />
@@ -643,14 +607,6 @@ function Teacher({
                 <ActivityTile key={a.id} activity={a} />
               ))}
             </div>
-            <section className="open-section">
-              <h2>One engine, different ways to practise.</h2>
-              <p>
-                Each routine combines picture recognition, choosing the next step and a tap-to-order
-                sequence. Teachers should review the routine and its wording before using it with a
-                child.
-              </p>
-            </section>
           </>
         )}
         {tab === 'learners' && (
@@ -691,18 +647,35 @@ function Teacher({
             <div className="learner-list">
               {students.map((s, i) => (
                 <section key={s.id} className="learner-row">
-                  <span className={'avatar avatar-' + (i % 3)}>{s.name.slice(0, 1)}</span>
-                  <div className="learner-info">
-                    <h2>{s.name}</h2>
-                    <p>{records.filter((r) => r.studentId === s.id).length} completed practices</p>
-                    <RenameLearner
-                      id={s.id}
-                      name={s.name}
-                      onRenamed={(name) => renamed(s.id, name)}
-                    />
-                  </div>
-                  <fieldset disabled={saving}>
-                    <legend>Assigned activities for {s.name}</legend>
+                  <h2 aria-label={s.name}>
+                    <button
+                      className="learner-toggle"
+                      aria-label={s.name}
+                      aria-describedby={'summary-' + s.id}
+                      aria-expanded={Boolean(expanded[s.id])}
+                      aria-controls={'assignments-' + s.id}
+                      onClick={() => setExpanded((open) => ({ ...open, [s.id]: !open[s.id] }))}
+                    >
+                      <span className={'avatar avatar-' + (i % 3)} aria-hidden="true">
+                        {s.name.slice(0, 1)}
+                      </span>
+                      <span className="learner-info">
+                        {s.name}
+                        <span id={'summary-' + s.id}>
+                          {unsaved[s.id] ? unsaved[s.id].length : s.assignments.length} assigned
+                          {unsaved[s.id] && <strong> · Unsaved</strong>}
+                        </span>
+                      </span>
+                      <Icon name="chevronDown" size={24} />
+                    </button>
+                  </h2>
+                  <RenameLearner
+                    id={s.id}
+                    name={s.name}
+                    onRenamed={(name) => renamed(s.id, name)}
+                  />
+                  <fieldset id={'assignments-' + s.id} hidden={!expanded[s.id]} disabled={saving}>
+                    <legend className="sr-only">Assigned activities for {s.name}</legend>
                     {activities.map((a) => (
                       <label className="checkbox-label" key={a.id}>
                         <input
@@ -796,21 +769,12 @@ function Teacher({
             ) : (
               <div className="empty-report">
                 <Icon name="book" size={38} />
-                <h2>The first small step starts here.</h2>
-                <p>
-                  Completed practices will appear after a learner finishes an activity and this
-                  device synchronises.
-                </p>
+                <h2>No completed practices yet</h2>
                 <button className="button secondary" onClick={() => setTab('overview')}>
                   Prepare a learner
                 </button>
               </div>
             )}
-            <p className="small-note">
-              First try = tasks answered correctly on the first submitted response. Hinted tasks =
-              tasks where a hint was used before completion. Each completed practice earns 10
-              points; re-uploading the same record earns no extra points.
-            </p>
             <QualityDiagnostics />
           </>
         )}
@@ -840,9 +804,8 @@ function ActivityTile({
       </div>
       <div className="activity-description">
         <h3>{activity.title}</h3>
-        <p>{activity.description}</p>
         <div className="activity-meta">
-          <span>{activity.tasks.length} small exercises</span>
+          {!onClick && <span>{activity.tasks.length} exercises</span>}
           {onClick ? <Icon name="arrow" /> : <span>{activity.duration}</span>}
         </div>
       </div>
@@ -878,6 +841,7 @@ function Learner({
 }) {
   const [active, setActive] = useState<Activity>(),
     [feedback, setFeedback] = useState<'correct' | 'retry' | ''>(''),
+    [lastSelection, setLastSelection] = useState<Selection>(),
     [hintVisible, setHintVisible] = useState(false),
     [hinted, setHinted] = useState(false),
     [error, setError] = useState(''),
@@ -885,27 +849,45 @@ function Learner({
     [done, setDone] = useState<Attempt>(),
     [rendererKey, setRendererKey] = useState(0);
   const audio = useRef<HTMLAudioElement | null>(null),
+    screenRef = useRef<HTMLElement>(null),
+    headingRef = useRef<HTMLHeadingElement>(null),
     feedbackRef = useRef<HTMLDivElement>(null);
   const current = draft && active?.id === draft.activityId ? draft : undefined,
     task = active && current ? active.tasks[current.index] : undefined;
   const expired = Date.now() > bundle.expires;
-  useEffect(() => {
-    return () => {
-      audio.current?.pause();
-    };
-  }, []);
-  useEffect(() => {
-    if (task) {
-      audio.current = new Audio('/audio/' + task.audio + '.wav');
-      audio.current.preload = 'auto';
+  // Start each screen in a predictable place. Answers and hints keep their position.
+  useLayoutEffect(() => {
+    const screen = screenRef.current;
+    if (!screen) return;
+    (headingRef.current ?? screen).focus({ preventScroll: true });
+    if (task && window.matchMedia('(max-width: 760px)').matches) {
+      screen.scrollIntoView({ block: 'start' });
+    } else {
+      window.scrollTo(0, 0);
     }
+  }, [task?.id, done]);
+  useEffect(() => {
+    if (hintVisible) feedbackRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [hintVisible]);
+  useEffect(() => {
+    if (!task) return;
+    const narration = new Audio('/audio/' + task.audio + '.wav');
+    narration.preload = 'auto';
+    audio.current = narration;
+    return () => {
+      narration.pause();
+      audio.current = null;
+    };
   }, [task?.id]);
   function play() {
-    if (!sound || !audio.current) return;
-    audio.current.currentTime = 0;
-    void audio.current
-      .play()
-      .catch(() => setError('Sound could not play. Use the pictures or tap Listen again.'));
+    // Listen is requested by the learner, even when answer sounds are off.
+    const narration = audio.current;
+    if (!narration) return;
+    narration.currentTime = 0;
+    void narration.play().catch((error) => {
+      if (audio.current === narration && error.name !== 'AbortError')
+        setError('Sound could not play. Use the pictures or tap Listen again.');
+    });
   }
   async function start(activity: Activity) {
     setError('');
@@ -974,6 +956,10 @@ function Learner({
   }
   async function hint() {
     if (!current || !task) return;
+    if (hintVisible) {
+      feedbackRef.current?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     const d = { ...current, hinted: [...new Set([...current.hinted, task.id])] };
     try {
       await store.saveDraft(d);
@@ -1023,20 +1009,19 @@ function Learner({
   }
   if (done)
     return (
-      <main id="main" className="completion">
+      <main ref={screenRef} id="main" className="completion" tabIndex={-1}>
         <div className="completion-star">
           <Icon name="star" size={64} />
         </div>
         <h1>You did it, {bundle.student.name}.</h1>
-        <p>Another small step, all your own.</p>
         <div className="reward">
           <strong>+10</strong>
           <span>practice points</span>
         </div>
         <p className="small-note">
           {attempts.find((a) => a.id === done.id)?.syncState === 'synced'
-            ? 'Your teacher can see this practice.'
-            : 'Saved on this tablet. Your teacher will see it after synchronisation.'}
+            ? 'Sent to your teacher.'
+            : 'Saved on this tablet.'}
         </p>
         <button className="button" onClick={() => setDone(undefined)}>
           Back to my activities
@@ -1047,14 +1032,18 @@ function Learner({
   if (active && task && current) {
     const Renderer = renderers[task.type];
     const answered = current.events.filter((e) => e.taskId === task.id).at(-1);
-    const alreadyCorrect = answered && isCorrect(task.answer, answered.selected);
+    const savedCorrect = answered && isCorrect(task.answer, answered.selected);
+    const showSuccess = feedback === 'correct' || Boolean(savedCorrect);
+    const showHint = hintVisible && !showSuccess;
+    const reviewed = savedCorrect ? answered.selected : feedback ? lastSelection : undefined;
     return (
-      <main id="main" className="exercise">
+      <main ref={screenRef} id="main" className="exercise" tabIndex={-1}>
         <div className="exercise-top">
           <button
             className="text-button"
             onClick={() => {
               setActive(undefined);
+              setHintVisible(false);
               setFeedback('');
             }}
           >
@@ -1076,12 +1065,12 @@ function Learner({
           ))}
         </div>
         <div className="question-heading">
-          <h1 key={task.id} tabIndex={-1} ref={(el) => el?.focus()}>
+          <h1 key={task.id} tabIndex={-1} ref={headingRef}>
             {task.prompt}
           </h1>
-          <button className="button secondary" onClick={play} disabled={!sound}>
+          <button className="button secondary" onClick={play}>
             <Icon name="sound" />
-            Listen{!sound ? ' · sound off' : ''}
+            Listen
           </button>
         </div>
         {error && (
@@ -1093,8 +1082,12 @@ function Learner({
           <Renderer
             key={task.id + '-' + rendererKey}
             task={task}
-            disabled={busy || Boolean(alreadyCorrect) || feedback === 'correct'}
-            onSubmit={(v) => void submit(v)}
+            disabled={busy || showSuccess}
+            reviewed={reviewed}
+            onSubmit={(v) => {
+              setLastSelection(v);
+              void submit(v);
+            }}
           />
         ) : (
           <p role="alert">This exercise type is unavailable. Ask your teacher for help.</p>
@@ -1102,26 +1095,30 @@ function Learner({
         <div className="exercise-bottom">
           <button
             className="text-button hint-button"
-            disabled={busy || Boolean(alreadyCorrect)}
+            aria-expanded={showHint}
+            disabled={busy || showSuccess}
             onClick={() => void hint()}
           >
-            <Icon name="help" />
+            <span className="hint-symbol" aria-hidden="true">
+              <Icon name="help" size={22} />
+            </span>
             Show a hint
           </button>
           <div className="feedback" ref={feedbackRef} role="status" aria-live="polite">
-            {hintVisible && <p>{task.hint}</p>}
-            {feedback === 'correct' || alreadyCorrect ? (
+            {showHint && <PictureHint task={task} />}
+            {showSuccess ? (
               <p className="correct-feedback">
                 <Icon name="check" />
                 That’s right. Well done!
               </p>
-            ) : feedback === 'retry' ? (
-              <p>Let’s try once more. You can use a hint.</p>
-            ) : (
-              <p>Take your time. You can do this.</p>
-            )}
+            ) : feedback === 'retry' && !hintVisible ? (
+              <p className="retry-feedback">
+                <Icon name="refresh" />
+                Let’s try once more. You can use a hint.
+              </p>
+            ) : null}
           </div>
-          {(feedback === 'correct' || alreadyCorrect) && (
+          {showSuccess && (
             <button className="button" disabled={busy} onClick={() => void next()}>
               {current.index === active.tasks.length - 1 ? 'Finish activity' : 'Continue'}
               <Icon name="arrow" />
@@ -1136,11 +1133,10 @@ function Learner({
       bundle.activities.find((a) => a.id === draft.activityId && a.version === draft.version),
     pending = attempts.filter((a) => a.syncState !== 'synced');
   return (
-    <main id="main" className="learner-home">
+    <main ref={screenRef} id="main" className="learner-home" tabIndex={-1}>
       <div className="learner-heading">
         <div>
           <h1>Hello, {bundle.student.name}.</h1>
-          <p>What shall we practise today?</p>
         </div>
         <div className="points-note">
           <Icon name="star" />
@@ -1161,9 +1157,8 @@ function Learner({
       {savedDraft && (
         <div className="resume-banner">
           <div>
-            <strong>Your small steps are saved.</strong>
             <p>
-              Continue {savedDraft.title.toLowerCase()} at step {(draft?.index || 0) + 1}.
+              {savedDraft.title} · Step {(draft?.index || 0) + 1}
             </p>
           </div>
           <button className="button" onClick={() => void start(savedDraft)}>
@@ -1188,25 +1183,13 @@ function Learner({
           />
         ))}
       </div>
-      <div className="learner-reassurance">
-        <Icon name={offlineReady ? 'check' : 'wifi'} />
-        <p>
-          {offlineReady
-            ? 'Your activities are ready, even without Wi-Fi.'
-            : 'Keep this page open while your activities prepare for offline use.'}
-        </p>
-      </div>
+      {!offlineReady && <p role="status">Preparing offline access…</p>}
       {pending.length > 0 && (
         <section className="sync-panel">
           <div>
             <h2>
               {pending.length} practice{pending.length === 1 ? '' : 's'} saved on this tablet
             </h2>
-            <p>
-              {online
-                ? 'We will send them to your teacher when the connection is ready.'
-                : 'You can keep learning. We will send them when you reconnect.'}
-            </p>
             {pending.some((a) => a.syncError) && (
               <p className="form-error">
                 {pending.find((a) => a.syncError)?.syncError} Saved records are kept on this device.

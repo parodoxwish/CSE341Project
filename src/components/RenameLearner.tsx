@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
+import { Icon } from '../illustrations';
 import './LearnerProgress.css';
 
 export function RenameLearner({
@@ -48,10 +49,11 @@ export function RenameLearner({
     return (
       <button
         ref={open}
-        className="text-button"
+        className="button secondary rename-button"
         aria-label={'Rename ' + name}
         onClick={() => setDraft(name)}
       >
+        <Icon name="pencil" size={19} />
         Rename
       </button>
     );

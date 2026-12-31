@@ -115,6 +115,7 @@ try {
   assert.equal(before.length, 3);
 
   await button('Learners').click();
+  await button('Ami').click();
   assert.ok(await save.isDisabled());
   await boxes.nth(0).click();
   assert.ok(await save.isEnabled());

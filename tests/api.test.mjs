@@ -2,6 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp, activities } from '../server/app.mjs';
 import { gradeAttempt } from '../shared/grading.mjs';
+import './security.test.mjs';
 let base, server, db, cookie, device;
 before(async () => {
   const app = createApp({ databasePath: ':memory:', staticPath: 'does-not-exist' });

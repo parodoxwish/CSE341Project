@@ -30,7 +30,7 @@ The application must have been prepared online before offline use. Teacher admin
 
 ## Remote tablet or smartboard
 
-The default server binds to loopback. Set `HOST=0.0.0.0` only for an intended network deployment and serve through an HTTPS reverse proxy. Service workers require HTTPS on a remote device; an ordinary HTTP LAN IP is insufficient. Set `COOKIE_SECURE=1` when serving through HTTPS. The initial project does not configure a public host, certificate, institutional sign-in or backups.
+The default server binds to loopback. Set `HOST=0.0.0.0` only for an intended network deployment and serve through an HTTPS reverse proxy. Service workers require HTTPS on a remote device; an ordinary HTTP LAN IP is insufficient. Set `TRUST_PROXY=1` (matching the number of trusted reverse proxies) and `COOKIE_SECURE=1` when serving through an HTTPS reverse proxy that preserves the `Host` header and sets `X-Forwarded-Proto`. The initial project does not configure a public host, certificate, institutional sign-in or backups.
 
 ## Validation
 

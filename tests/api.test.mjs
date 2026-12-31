@@ -203,7 +203,83 @@ test('assignment changes revoke old device access', async () => {
     401,
   );
 });
+test('re-prepared device can upload offline attempt from historical assignment snapshot', async () => {
+  const prep = await request('/api/students/learner-ami/prepare', {
+    method: 'POST',
+    headers: { Cookie: cookie },
+  });
+  assert.equal(prep.status, 200);
+  const refreshedDevice = await prep.json();
+  assert.deepEqual(
+    refreshedDevice.activities.map((a) => a.id),
+    ['wash-hands'],
+  );
+
+  const brush = activities.find((a) => a.id === 'brush-teeth');
+  const offlineAttempt = {
+    id: 'historical-snapshot-attempt',
+    studentId: 'learner-ami',
+    activityId: brush.id,
+    version: brush.version,
+    startedAt: new Date().toISOString(),
+    completedAt: new Date().toISOString(),
+    events: eventsFor(brush),
+  };
+  const options = {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + refreshedDevice.deviceToken },
+    body: JSON.stringify(offlineAttempt),
+  };
+  const r = await request('/api/attempts', options);
+  assert.equal(r.status, 201);
+  assert.equal((await r.json()).points, 10);
+
+  const dup = await request('/api/attempts', options);
+  assert.equal(dup.status, 200);
+  assert.equal((await dup.json()).duplicate, true);
+});
+test('device still rejects activity never distributed to that student', async () => {
+  const created = await request('/api/students', {
+    method: 'POST',
+    headers: { Cookie: cookie },
+    body: JSON.stringify({ name: 'Fresh Learner' }),
+  });
+  assert.equal(created.status, 201);
+  const student = await created.json();
+  assert.equal(
+    (
+      await request(`/api/students/${student.id}/assignments`, {
+        method: 'PUT',
+        headers: { Cookie: cookie },
+        body: JSON.stringify({ activityIds: ['wash-hands'] }),
+      })
+    ).status,
+    200,
+  );
+  const freshDevice = await (
+    await request(`/api/students/${student.id}/prepare`, {
+      method: 'POST',
+      headers: { Cookie: cookie },
+    })
+  ).json();
+  const brush = activities.find((a) => a.id === 'brush-teeth');
+  const r = await request('/api/attempts', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + freshDevice.deviceToken },
+    body: JSON.stringify({
+      id: 'never-assigned-attempt',
+      studentId: student.id,
+      activityId: brush.id,
+      version: brush.version,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      events: eventsFor(brush),
+    }),
+  });
+  assert.equal(r.status, 403);
+});
 test('logout invalidates server session', async () => {
   await request('/api/session', { method: 'DELETE', headers: { Cookie: cookie } });
   assert.equal((await request('/api/reports', { headers: { Cookie: cookie } })).status, 401);
 });
+import './offline.test.mjs';

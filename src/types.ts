@@ -50,7 +50,7 @@ export type Attempt = {
   completedAt: string;
   events: AnswerEvent[];
   deviceToken: string;
-  syncState: 'pending' | 'synced' | 'error';
+  syncState: 'pending' | 'synced' | 'error' | 'blocked';
   syncError?: string;
 };
 export type Draft = {

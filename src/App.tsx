@@ -116,22 +116,18 @@ export default function App() {
     const pending = attempts.filter((a) => a.syncState !== 'synced');
     if (pending.some((a) => a.studentId !== b.student.id))
       throw new Error('Sync the previous learner’s saved records before changing learner.');
-    if (draft && draft.studentId !== b.student.id)
+    const draftAction = store.resolveDraftForPrepare(draft, bundle, b);
+    if (draftAction === 'block')
       throw new Error('Finish the previous learner’s saved practice before changing learner.');
     await store.saveBundle(b);
-    for (const a of pending.filter(
-      (a) =>
-        a.studentId === b.student.id &&
-        b.activities.some((v) => v.id === a.activityId && v.version === a.version),
-    ))
-      await store.saveAttempt({
-        ...a,
-        deviceToken: b.deviceToken,
-        syncState: 'pending',
-        syncError: undefined,
-      });
+    if (draftAction === 'discard') {
+      await store.removeDraft();
+      setDraft(undefined);
+    }
+    await store.refreshStudentAttemptTokens(b.student.id, b.deviceToken);
     setBundle(b);
     await refresh();
+    void syncAttempts(() => void refresh());
   }
   async function launch() {
     try {
@@ -939,7 +935,7 @@ function Learner({
     setRendererKey((v) => v + 1);
     try {
       const d =
-        draft && draft.activityId === activity.id && draft.version === activity.version
+        draft && store.findDraftActivity(draft, bundle)?.id === activity.id
           ? draft
           : {
               id: crypto.randomUUID(),
@@ -1155,9 +1151,7 @@ function Learner({
       </main>
     );
   }
-  const savedDraft =
-      draft &&
-      bundle.activities.find((a) => a.id === draft.activityId && a.version === draft.version),
+  const savedDraft = store.findDraftActivity(draft, bundle),
     pending = attempts.filter((a) => a.syncState !== 'synced');
   return (
     <main id="main" className="learner-home">
@@ -1203,7 +1197,7 @@ function Learner({
             activity={a}
             completed={attempts.some((v) => v.activityId === a.id)}
             onClick={() => {
-              if (draft && draft.activityId !== a.id) {
+              if (savedDraft && savedDraft.id !== a.id) {
                 setError('Finish your saved practice first, then choose another activity.');
                 return;
               }

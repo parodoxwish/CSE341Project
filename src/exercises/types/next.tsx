@@ -1,6 +1,6 @@
 import Choice from '../Choice';
 import { Picture, Icon } from '../../illustrations';
-import type { RendererProps } from '../../types';
+import type { RendererProps } from '../registry';
 function Next(props: RendererProps) {
   return (
     <>

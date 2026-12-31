@@ -213,7 +213,7 @@ try {
   });
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM attempts').get().n, 1);
   check('reconnection synchronises one practice exactly once');
-  await page.getByRole('button', { name: 'Teacher area', exact: true }).click();
+  await page.getByRole('button', { name: 'Teacher sign in', exact: true }).click();
   await login();
   await page.getByRole('button', { name: 'Practice reports', exact: true }).click();
   await page.getByRole('table', { name: 'Completed learning activity records' }).waitFor();
@@ -253,7 +253,7 @@ try {
   await screenshot('responsive-exercise-375');
   await audit('mobile exercise');
   await page.getByRole('button', { name: 'My activities', exact: true }).click();
-  await page.getByRole('button', { name: 'Teacher area', exact: true }).click();
+  await page.getByRole('button', { name: 'Teacher sign in', exact: true }).click();
   await login();
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });

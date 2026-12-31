@@ -12,6 +12,8 @@
     "start": "node server/index.mjs",
     "test": "node --test tests/api.test.mjs",
     "test:browser": "node tests/browser.mjs",
+    "test:extension": "node tests/extension.mjs",
+    "test:all": "npm run build && node tests/save-api-evidence.mjs && npm run test:browser && npm run test:extension",
     "docs": "python scripts/build_docs.py",
     "preview": "node server/index.mjs",
     "format": "prettier --write src server shared scripts tests examples vite.config.ts package.json"

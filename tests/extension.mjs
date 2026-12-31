@@ -5,6 +5,8 @@ import {
   readFileSync,
   writeFileSync,
   existsSync,
+  lstatSync,
+  unlinkSync,
   symlinkSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
@@ -20,8 +22,13 @@ for (const dir of ['src', 'public', 'shared', 'server', 'scripts'])
   cpSync(resolve(dir), resolve(destination, dir), { recursive: true });
 for (const file of ['package.json', 'tsconfig.json', 'vite.config.ts', 'index.html'])
   copyFileSync(file, resolve(destination, file));
-if (!existsSync(resolve(destination, 'node_modules')))
-  symlinkSync(resolve('node_modules'), resolve(destination, 'node_modules'), 'junction');
+const nmLink = resolve(destination, 'node_modules');
+try {
+  if (lstatSync(nmLink).isSymbolicLink()) unlinkSync(nmLink);
+} catch {
+  // link does not exist yet
+}
+if (!existsSync(nmLink)) symlinkSync(resolve('node_modules'), nmLink, 'junction');
 const hash = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const before = hash('src/App.tsx');
 // yes-no 已正式接入主仓库；在隔离副本中追加第 5 个题型 quick-check 验证扩展性

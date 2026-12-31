@@ -1,10 +1,22 @@
-# DailySteps
+# DailySteps — PPDK USM Digital Learning Platform
 
-Visual daily living skills practice for PPDK USM. This coursework prototype includes a React/TypeScript client, Express API, SQLite database, offline learning, architecture report, evidence and demonstration materials. Group review and classroom content validation are still required.
+**CKS221/CSE341: Software Architecture and Design (Semester 1, 2026/2027) — Group 8**
 
-## Start the complete prototype
+DailySteps is a local-first web and tablet learning prototype designed for children with special needs (including autistic learners) at PPDK USM. It combines a low-clutter, touch-friendly **Learner Workspace** (picture choice, next-step, tap-to-order sequence, and yes/no exercises across five learning routines) with a **Teacher Workspace** for alias management, routine assignment, device handover, practice reports, and quality diagnostics.
 
-Use Node **22.14 or newer** (the project uses the built-in `node:sqlite` module). A warning about SQLite being experimental is expected on Node 22.14. No separately installed database is needed.
+## Group 8 Members
+
+| Name | Student ID | Role & Quality Attribute | Branch |
+|---|---|---|---|
+| **SONG BO** *(Leader)* | 24101927 | QA4 Performance & Teacher Workspace | `fix/performance` (PR #2) |
+| **JIANG YUXUN** | 23304975 | QA3 Offline Resilience & Sync Recovery | `fix/offline` (PR #1) |
+| **WANG XILIN** | 23305751 | QA5 Security & Deployment | `fix/security-h3-m8-l1` |
+| **LIN HUAJIAN** | 24101881 | QA1 Usability & Accessibility | `fix/usability` |
+| **WANG ZIXU** | 23305752 | QA2 Modularity & Extensibility | `feat/extensibility` |
+
+## Quick Start (Production Prototype)
+
+Requires **Node.js 22.14+** (uses built-in `node:sqlite`; no external database needed).
 
 ```powershell
 npm ci
@@ -12,56 +24,66 @@ npm run build
 npm start
 ```
 
-Open **http://localhost:3410**. Teacher username: **teacher**. Demonstration password: **DailySteps2026!**. These are prototype app credentials, not GitHub credentials. The first launch creates `data/dailysteps.sqlite` and three fictional learners: Ami, Ben and Kai. A changed `DEMO_TEACHER_PASSWORD` only applies when seeding a new database; it does not change an existing teacher password.
+Open **http://localhost:3410**.
 
-On Windows, `Start-DailySteps.cmd` provides the same start workflow: it installs dependencies if missing, builds if the production bundle is missing, then starts the server. Re-run `npm run build` manually after source changes.
+- **Teacher username:** `teacher`
+- **Demonstration password:** `DailySteps2026!` (local prototype credential only)
 
-For UI development, `npm run dev` starts the API on 3410 and Vite on 5173. Offline functionality must be verified against a production build served by `npm start`, not the development server.
+The first launch creates `data/dailysteps.sqlite` with three fictional learners (**Ami**, **Ben**, **Kai**) and five learning activities (washing hands, brushing teeth, packing a school bag, basic literacy, and basic numeracy).
 
-## Demonstrate the main workflow
+For UI development, run `npm run dev` (Express API on `3410`, Vite dev server on `5173`). Offline service worker behaviour must be verified using the production build served by `npm start`.
 
-1. Sign in, choose Ami and select **Prepare this device**. Wait until the application and audio are cached.
-2. Choose **Start learning**. This ends the teacher session before tablet handover.
-3. Sound defaults off; enable it if desired. Complete an activity using pictures, optional narration and hints.
-4. Open the teacher area, sign in, select **Practice reports**, then refresh to see synchronised records.
-5. For an offline demonstration, prepare the device online, use browser developer tools to disable the network, reload, complete an activity, reload again and reconnect. Upload is automatic while the app is open; a manual **Sync now** action is also available.
+## Key Workflow (Online & Offline)
 
-The application must have been prepared online before offline use. Teacher administration requires a connection. Offline uploads retry on reconnect, on load and every 15 seconds while the page is open. Background uploading after the browser is closed is not implemented. Do not clear site storage while records are pending. Device preparation expires after 30 days; teacher sessions expire after 12 hours.
+1. Sign in as the teacher, select a learner, tick assigned activities, and click **Save assignments** (if modified).
+2. Optionally enable **Play answer sounds on this device** for this learner, then click **Prepare this device**. Wait until the offline bundle and audio cache are ready.
+3. Click **Start learning**. The teacher session is cleared before tablet handover; learner mode retains only a 30-day device-scoped upload capability.
+4. To test offline resilience, disable network access in DevTools, reload the page, complete an activity, reload again, and reconnect. Attempts persist in IndexedDB and sync automatically while the app is open (with a manual **Sync now** button).
+5. Return to **Teacher sign in** → **Practice reports** to inspect server-verified records, per-learner summaries, **CSV export**, and the **Quality diagnostics** timing card.
 
-## Remote tablet or smartboard
+## Remote Tablet / HTTPS Proxy Configuration
 
-The default server binds to loopback. Set `HOST=0.0.0.0` only for an intended network deployment and serve through an HTTPS reverse proxy. Service workers require HTTPS on a remote device; an ordinary HTTP LAN IP is insufficient. Set `TRUST_PROXY=1` (matching the number of trusted reverse proxies) and `COOKIE_SECURE=1` when serving through an HTTPS reverse proxy that preserves the `Host` header and sets `X-Forwarded-Proto`. The initial project does not configure a public host, certificate, institutional sign-in or backups.
+The server binds to `127.0.0.1:3410` by default. For remote devices over HTTPS (required for Service Workers outside localhost):
 
-## Validation
+- Set `HOST=0.0.0.0` behind a TLS-terminating reverse proxy that preserves the `Host` header and sets `X-Forwarded-Proto: https`.
+- Set `TRUST_PROXY=1` (matching the number of trusted proxy hops).
+- Set `COOKIE_SECURE=1` so teacher session cookies carry the `Secure` attribute.
+
+## Quality Attributes & Verification Evidence
+
+| Attribute | Key Architectural Mechanisms | Evidence |
+|---|---|---|
+| **QA1 Usability / Accessibility** | Single-task screens, `>=48 px` touch targets, per-device sound option, manual narration even when muted, visual correct/try-again card badges, one-time heading focus, WCAG 2.2 AA scans | `tests/qa1-*.mjs`, `tests/browser.mjs`, [docs/evidence/SUMMARY.md](docs/evidence/SUMMARY.md) |
+| **QA2 Modularity / Extensibility** | Auto-discovered `src/exercises/types/*.tsx` registry implementing `RendererProps`, shared `activities.json` catalogue with 5 routines (including literacy & numeracy) and `yes-no` renderer | `tests/extension.mjs`, [docs/evidence/extension-results.json](docs/evidence/extension-results.json) |
+| **QA3 Offline Resilience** | Versioned Service Worker precache (49 assets), atomic IndexedDB draft/attempt commits, stale-draft recovery, historical-snapshot upload recovery, permanent HTTP error blocking (`blocked` state), token-race protection | `tests/offline.test.mjs`, `tests/browser.mjs`, [docs/evidence/api-results.txt](docs/evidence/api-results.txt) |
+| **QA4 Performance (`<100 ms`)** | Local answer check, preloaded feedback sounds, browser timing instrumentation (visual second-frame proxy + audio `playing` event), device-local latest-100 timing diagnostics card | `tests/performance.mjs`, [docs/evidence/browser-results.json](docs/evidence/browser-results.json) |
+| **QA5 Security** | 12-hour `HttpOnly`/`SameSite=Strict` teacher sessions, auto-logout on learner-mode reload, 30-day SHA-256 hashed scoped device tokens, origin verification with `TRUST_PROXY`, server-authoritative grading & idempotent attempt IDs, safe CSV formula escaping | `tests/api.test.mjs`, `tests/security.test.mjs`, [docs/evidence/api-results.txt](docs/evidence/api-results.txt) |
+
+## Reproducing All Checks
 
 ```powershell
-npm test
-npm run test:browser
+npm run test:all
 ```
 
-API tests use an isolated in-memory database. Browser tests use a separate in-memory server, a built production client and the installed Microsoft Edge (`BROWSER_CHANNEL=chrome` selects installed Chrome). They cover offline reload, saved answers, completed queue durability, automatic upload, all three routines, responsive layouts, accessibility scans and feedback timing. Results: `test-results/browser-results.json`; API output: `test-results/api-results.txt`. Browser tests regenerate a visual demonstration recording in `output/demo/DailySteps-walkthrough.webm`.
+This runs the production build, API/security/offline tests (`tests/api.test.mjs`), end-to-end offline browser & WCAG suite (`tests/browser.mjs`), performance & teacher UI suite (`tests/performance.mjs`), isolated extensibility proof (`tests/extension.mjs`), and all four QA1 suites (`tests/qa1-*.mjs`).
 
-Performance instrumentation measures click-handler-to-second-animation-frame delay. It is a visual feedback proxy, not physical display measurement or acoustic latency. Automated accessibility checks are limited checks, not evidence of usability with target children. All test data are fictional.
+All verified post-merge outputs and representative screenshots are archived in [`docs/evidence/`](docs/evidence/).
 
-## Project map
+## Project Structure
 
-- `src/`: teacher/learner UI, IndexedDB repository and sync coordinator.
-- `src/exercises/types/`: auto-discovered exercise renderer modules.
-- `shared/activities.json`: versioned routines and task content; `shared/grading.mjs`: server-side grading.
-- `server/`: API, access policies, SQLite schema and bootstrap.
-- `public/pictures/`, `public/audio/`: original SVG illustrations and generated offline narration.
-- `docs/`: editable reports, diagrams, decisions, demo script and group review checklist.
-- `output/pdf/`: A1 report, two-page A2 submission sheet and supplementary quality evidence.
-- `output/demo/`: walkthrough recording.
+- `src/` — React/TypeScript teacher and learner workspaces, IndexedDB storage (`storage.ts`), sync coordinator (`sync.ts`), feedback sounds (`feedbackSound.ts`), timing store (`timings.ts`).
+- `src/components/` — `QualityDiagnostics`, `ProgressSummary`, `RenameLearner`.
+- `src/exercises/types/` — Auto-discovered exercise renderers (`choice`, `next`, `sequence`, `yes-no`).
+- `shared/` — Versioned `activities.json` catalogue and authoritative server-side `grading.mjs`.
+- `server/` — Express 5 API (`app.mjs`), safe startup handler (`index.mjs`), SQLite bootstrap (`db.mjs`).
+- `public/` — Original SVG illustrations and pre-generated offline WAV narration.
+- `tests/` — API, security, offline, browser, performance, extension, and QA1 verification suites.
+- `docs/` — Architecture report, decisions, extensibility guide, demo script, submission details, and `docs/evidence/`.
 
-## Add content or an exercise type
+## Known Limitations
 
-Adding a routine requires a new activity object, version and valid assets. Existing renderer types require no learner screen changes. Teacher assignments reference exact activity versions.
-
-For a new exercise type, add a default-exported module `{ type, Renderer }` under `src/exercises/types/`, using `RendererProps`, then add a task that names the new type. Equality grading currently supports a string or an exact ordered string array. A genuinely different answer model needs an explicitly reviewed grading strategy and API validation change; the renderer interface does not make arbitrary grading extensible. See `docs/extensibility-guide.md` and `examples/yes-no.tsx`.
-
-## Before submission
-
-Start with `docs/HANDOVER.zh-CN.md`. Replace all group identity, contribution, repository and demonstration URL fields with real information. Do not claim invented user studies or measured acoustic latency. A1 is due **15 November 2026**, as confirmed by the user. A2 dates conflict between the course planner and assignment instructions; verify in e-learn. Review the course policy concerning fully AI-generated work and make your own substantive changes and explanations before submission.
-
-This repository has not been published to GitHub, and nothing has been submitted to e-learn. Do not put personal account passwords, access tokens, or real child data in a public repository.
+- Automated tests use synthetic learners on desktop headless Microsoft Edge; no clinical or target-child user study has been conducted.
+- Browser visual and audio timing values are browser event estimates and exclude physical display refresh and speaker hardware latency.
+- Offline uploads retry while the app is open; background sync after closing the browser is not implemented.
+- Local IndexedDB data is unencrypted at rest; shared classroom tablets require teacher supervision.
+- Content is currently English-only and requires PPDK educator review before real classroom use.

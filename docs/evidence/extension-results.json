@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-12-31T06:32:48.397Z",
+  "status": "passed",
+  "engineSha256": "000cbded9b603e44d7e33a171060793864e41a5dd6abd18432700f9d98b654f7",
+  "changedFiles": [
+    "shared/activities.json",
+    "src/exercises/types/quick-check.tsx"
+  ],
+  "checks": [
+    "Added a sixth activity and a fifth exercise renderer (quick-check) in an isolated copy.",
+    "Existing learner engine file is byte-for-byte unchanged.",
+    "New renderer showed incorrect and correct feedback through the existing engine.",
+    "Existing server validation graded the choice-compatible new task and stored one record."
+  ],
+  "limitations": "New renderer uses the existing string-answer grading contract; arbitrary new scoring models are outside this proof."
+}

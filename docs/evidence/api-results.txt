@@ -1,0 +1,144 @@
+TAP version 13
+# (node:26920) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: QA5: expired device capability is rejected with 401
+ok 1 - QA5: expired device capability is rejected with 401
+  ---
+  duration_ms: 158.4421
+  ...
+# Subtest: H3: TRUST_PROXY=1 allows HTTPS reverse-proxy same-origin writes and blocks cross-origin
+ok 2 - H3: TRUST_PROXY=1 allows HTTPS reverse-proxy same-origin writes and blocks cross-origin
+  ---
+  duration_ms: 132.5691
+  ...
+# Subtest: L3: GET /api/session returns authenticated teacher username from database
+ok 3 - L3: GET /api/session returns authenticated teacher username from database
+  ---
+  duration_ms: 132.5493
+  ...
+# Subtest: L8: non-string learner name returns 400 instead of 500
+ok 4 - L8: non-string learner name returns 400 instead of 500
+  ---
+  duration_ms: 89.0315
+  ...
+# Subtest: L1: server/index.mjs exits non-zero without printing ready when port is in use
+ok 5 - L1: server/index.mjs exits non-zero without printing ready when port is in use
+  ---
+  duration_ms: 326.2361
+  ...
+# Subtest: offline resilience (QA3)
+    # Subtest: M1: permanent HTTP errors (400/401/403/409) mark attempt blocked and stop retries
+    ok 1 - M1: permanent HTTP errors (400/401/403/409) mark attempt blocked and stop retries
+      ---
+      duration_ms: 4.9307
+      ...
+    # Subtest: M1: blocked attempt does not prevent other pending attempts from syncing
+    ok 2 - M1: blocked attempt does not prevent other pending attempts from syncing
+      ---
+      duration_ms: 0.8308
+      ...
+    # Subtest: M1: transient online 500 and offline network errors remain retryable
+    ok 3 - M1: transient online 500 and offline network errors remain retryable
+      ---
+      duration_ms: 1.2487
+      ...
+    # Subtest: M2: stale in-flight 401 does not overwrite a freshly refreshed deviceToken
+    ok 4 - M2: stale in-flight 401 does not overwrite a freshly refreshed deviceToken
+      ---
+      duration_ms: 1.5879
+      ...
+    # Subtest: H2: refreshStudentAttemptTokens updates all unsynced attempts for target student only
+    ok 5 - H2: refreshStudentAttemptTokens updates all unsynced attempts for target student only
+      ---
+      duration_ms: 0.4936
+      ...
+    # Subtest: H1: stale drafts are discarded while valid resumable drafts remain protected
+    ok 6 - H1: stale drafts are discarded while valid resumable drafts remain protected
+      ---
+      duration_ms: 0.3415
+      ...
+    1..6
+ok 6 - offline resilience (QA3)
+  ---
+  duration_ms: 38.2618
+  type: 'suite'
+  ...
+# Subtest: teacher endpoints reject unauthenticated requests
+ok 7 - teacher endpoints reject unauthenticated requests
+  ---
+  duration_ms: 25.1435
+  ...
+# Subtest: wrong password fails and valid password sets an HttpOnly cookie
+ok 8 - wrong password fails and valid password sets an HttpOnly cookie
+  ---
+  duration_ms: 88.7272
+  ...
+# Subtest: origin check rejects cross-site writes
+ok 9 - origin check rejects cross-site writes
+  ---
+  duration_ms: 2.0215
+  ...
+# Subtest: student validation rejects empty names and stores safe text
+ok 10 - student validation rejects empty names and stores safe text
+  ---
+  duration_ms: 4.2421
+  ...
+# Subtest: device preparation returns assigned activities and scoped capability
+ok 11 - device preparation returns assigned activities and scoped capability
+  ---
+  duration_ms: 2.9107
+  ...
+# Subtest: learner token cannot access teacher reports or submit for another learner
+ok 12 - learner token cannot access teacher reports or submit for another learner
+  ---
+  duration_ms: 3.1073
+  ...
+# Subtest: incomplete and unknown version records are rejected
+ok 13 - incomplete and unknown version records are rejected
+  ---
+  duration_ms: 3.4802
+  ...
+# Subtest: server computes points and repeated upload is idempotent
+ok 14 - server computes points and repeated upload is idempotent
+  ---
+  duration_ms: 4.389
+  ...
+# Subtest: reusing record ID with different content is a conflict
+ok 15 - reusing record ID with different content is a conflict
+  ---
+  duration_ms: 1.3141
+  ...
+# Subtest: first-try, retries and hinted task metrics have distinct definitions
+ok 16 - first-try, retries and hinted task metrics have distinct definitions
+  ---
+  duration_ms: 0.1533
+  ...
+# Subtest: assignment changes revoke old device access
+ok 17 - assignment changes revoke old device access
+  ---
+  duration_ms: 2.1414
+  ...
+# Subtest: re-prepared device can upload offline attempt from historical assignment snapshot
+ok 18 - re-prepared device can upload offline attempt from historical assignment snapshot
+  ---
+  duration_ms: 3.8924
+  ...
+# Subtest: device still rejects activity never distributed to that student
+ok 19 - device still rejects activity never distributed to that student
+  ---
+  duration_ms: 5.5173
+  ...
+# Subtest: logout invalidates server session
+ok 20 - logout invalidates server session
+  ---
+  duration_ms: 1.7262
+  ...
+1..20
+# tests 25
+# suites 1
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2845.8512

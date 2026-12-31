@@ -1,0 +1,336 @@
+{
+  "generatedAt": "2026-12-31T06:31:57.092Z",
+  "environment": {
+    "browser": "159.0.4402.78",
+    "platform": "win32",
+    "node": "v22.14.0",
+    "viewport": "1440x1000 except responsive checks",
+    "context": "Headless Microsoft Edge, synthetic activities, no target-user study"
+  },
+  "checks": [
+    {
+      "name": "production service worker controls the page",
+      "status": "passed"
+    },
+    {
+      "name": "starting learner mode ends the teacher session",
+      "status": "passed"
+    },
+    {
+      "name": "offline narration asset is present",
+      "status": "passed",
+      "bytes": 150164
+    },
+    {
+      "name": "learner application reloads with network disabled",
+      "status": "passed"
+    },
+    {
+      "name": "saved correct answer and active practice survive an offline reload",
+      "status": "passed"
+    },
+    {
+      "name": "completed activity and upload queue survive offline reload",
+      "status": "passed"
+    },
+    {
+      "name": "reconnection synchronises one practice exactly once",
+      "status": "passed"
+    },
+    {
+      "name": "teacher report shows server-verified first-try, retry and hint metrics",
+      "status": "passed"
+    },
+    {
+      "name": "all three default learning routines complete through their registered exercise types",
+      "status": "passed"
+    },
+    {
+      "name": "teacher can create a learner",
+      "status": "passed"
+    },
+    {
+      "name": "new literacy and numeracy activities complete through the registered yes-no renderer",
+      "status": "passed"
+    },
+    {
+      "name": "automated WCAG checks have no detected violations across audited screens",
+      "status": "passed"
+    },
+    {
+      "name": "no uncaught browser JavaScript errors",
+      "status": "passed"
+    },
+    {
+      "name": "eight responsive layouts have no document horizontal overflow",
+      "status": "passed"
+    }
+  ],
+  "failures": [],
+  "layouts": [
+    {
+      "screen": "learner activities",
+      "viewport": 375,
+      "scroll": 360,
+      "width": 375
+    },
+    {
+      "screen": "learner activities",
+      "viewport": 768,
+      "scroll": 753,
+      "width": 768
+    },
+    {
+      "screen": "learner activities",
+      "viewport": 1024,
+      "scroll": 1009,
+      "width": 1024
+    },
+    {
+      "screen": "learner activities",
+      "viewport": 1440,
+      "scroll": 1425,
+      "width": 1440
+    },
+    {
+      "screen": "teacher overview",
+      "viewport": 375,
+      "scroll": 360,
+      "width": 375
+    },
+    {
+      "screen": "teacher overview",
+      "viewport": 768,
+      "scroll": 753,
+      "width": 768
+    },
+    {
+      "screen": "teacher overview",
+      "viewport": 1024,
+      "scroll": 1009,
+      "width": 1024
+    },
+    {
+      "screen": "teacher overview",
+      "viewport": 1440,
+      "scroll": 1425,
+      "width": 1440
+    }
+  ],
+  "accessibility": [
+    {
+      "screen": "welcome",
+      "violations": []
+    },
+    {
+      "screen": "teacher overview",
+      "violations": []
+    },
+    {
+      "screen": "learner activities",
+      "violations": []
+    },
+    {
+      "screen": "exercise choice",
+      "violations": []
+    },
+    {
+      "screen": "exercise sequence",
+      "violations": []
+    },
+    {
+      "screen": "completion",
+      "violations": []
+    },
+    {
+      "screen": "teacher report",
+      "violations": []
+    },
+    {
+      "screen": "mobile exercise",
+      "violations": []
+    },
+    {
+      "screen": "learner management",
+      "violations": []
+    },
+    {
+      "screen": "exercise yes-no",
+      "violations": []
+    }
+  ],
+  "uncaughtErrors": [],
+  "performance": {
+    "method": "Answer tap to second requestAnimationFrame callback; proxy for visual feedback, not physical display.",
+    "samples": 31,
+    "medianMs": 4.799999952316284,
+    "p95Ms": 8.600000023841858,
+    "maxMs": 8.700000047683716,
+    "under100ms": true,
+    "audio": {
+      "method": "Answer tap to the browser \"playing\" event; does not include speaker delay or silence at the start of the sound file.",
+      "samples": 31,
+      "medianMs": 4.800000011920929,
+      "p95Ms": 6.200000047683716,
+      "maxMs": 7.199999988079071,
+      "under100ms": true
+    },
+    "raw": [
+      {
+        "visualMs": 6.099999964237213,
+        "audioMs": 7.199999988079071,
+        "at": "2026-12-31T06:31:39.742Z"
+      },
+      {
+        "visualMs": 3.900000035762787,
+        "audioMs": 5,
+        "at": "2026-12-31T06:31:39.799Z"
+      },
+      {
+        "visualMs": 4.600000023841858,
+        "audioMs": 5.800000011920929,
+        "at": "2026-12-31T06:31:41.985Z"
+      },
+      {
+        "visualMs": 5,
+        "audioMs": 5.599999964237213,
+        "at": "2026-12-31T06:31:42.665Z"
+      },
+      {
+        "visualMs": 8.600000023841858,
+        "audioMs": 5.800000011920929,
+        "at": "2026-12-31T06:31:47.984Z"
+      },
+      {
+        "visualMs": 4.600000023841858,
+        "audioMs": 3.600000023841858,
+        "at": "2026-12-31T06:31:48.109Z"
+      },
+      {
+        "visualMs": 4.699999988079071,
+        "audioMs": 5.399999976158142,
+        "at": "2026-12-31T06:31:48.324Z"
+      },
+      {
+        "visualMs": 5,
+        "audioMs": 5.800000011920929,
+        "at": "2026-12-31T06:31:48.493Z"
+      },
+      {
+        "visualMs": 4.600000023841858,
+        "audioMs": 5.5,
+        "at": "2026-12-31T06:31:48.638Z"
+      },
+      {
+        "visualMs": 4.800000011920929,
+        "audioMs": 5.699999988079071,
+        "at": "2026-12-31T06:31:48.860Z"
+      },
+      {
+        "visualMs": 4.5,
+        "audioMs": 5.5,
+        "at": "2026-12-31T06:31:49.056Z"
+      },
+      {
+        "visualMs": 4.300000011920929,
+        "audioMs": 4.300000011920929,
+        "at": "2026-12-31T06:31:49.188Z"
+      },
+      {
+        "visualMs": 8.700000047683716,
+        "audioMs": 5.200000047683716,
+        "at": "2026-12-31T06:31:49.380Z"
+      },
+      {
+        "visualMs": 3.699999988079071,
+        "audioMs": 4.199999988079071,
+        "at": "2026-12-31T06:31:49.580Z"
+      },
+      {
+        "visualMs": 5.600000023841858,
+        "audioMs": 3.300000011920929,
+        "at": "2026-12-31T06:31:49.705Z"
+      },
+      {
+        "visualMs": 5.600000023841858,
+        "audioMs": 2.800000011920929,
+        "at": "2026-12-31T06:31:49.938Z"
+      },
+      {
+        "visualMs": 5.300000011920929,
+        "audioMs": 3.199999988079071,
+        "at": "2026-12-31T06:31:50.129Z"
+      },
+      {
+        "visualMs": 4,
+        "audioMs": 4.900000035762787,
+        "at": "2026-12-31T06:31:50.248Z"
+      },
+      {
+        "visualMs": 5.599999964237213,
+        "audioMs": 4.199999988079071,
+        "at": "2026-12-31T06:31:50.421Z"
+      },
+      {
+        "visualMs": 6.200000047683716,
+        "audioMs": 2.900000035762787,
+        "at": "2026-12-31T06:31:50.583Z"
+      },
+      {
+        "visualMs": 5.300000011920929,
+        "audioMs": 2.699999988079071,
+        "at": "2026-12-31T06:31:50.696Z"
+      },
+      {
+        "visualMs": 5.5,
+        "audioMs": 3.099999964237213,
+        "at": "2026-12-31T06:31:50.880Z"
+      },
+      {
+        "visualMs": 3.199999988079071,
+        "audioMs": 4.199999988079071,
+        "at": "2026-12-31T06:31:51.089Z"
+      },
+      {
+        "visualMs": 3.800000011920929,
+        "audioMs": 4.800000011920929,
+        "at": "2026-12-31T06:31:51.222Z"
+      },
+      {
+        "visualMs": 5,
+        "audioMs": 6.200000047683716,
+        "at": "2026-12-31T06:31:51.473Z"
+      },
+      {
+        "visualMs": 3.699999988079071,
+        "audioMs": 4.699999988079071,
+        "at": "2026-12-31T06:31:51.669Z"
+      },
+      {
+        "visualMs": 4.799999952316284,
+        "audioMs": 5.799999952316284,
+        "at": "2026-12-31T06:31:51.805Z"
+      },
+      {
+        "visualMs": 4.100000023841858,
+        "audioMs": 3,
+        "at": "2026-12-31T06:31:52.046Z"
+      },
+      {
+        "visualMs": 3.399999976158142,
+        "audioMs": 4.899999976158142,
+        "at": "2026-12-31T06:31:52.231Z"
+      },
+      {
+        "visualMs": 5.300000011920929,
+        "audioMs": 3.699999988079071,
+        "at": "2026-12-31T06:31:52.350Z"
+      },
+      {
+        "visualMs": 2.399999976158142,
+        "audioMs": 2.699999988079071,
+        "at": "2026-12-31T06:31:52.609Z"
+      }
+    ]
+  }
+}

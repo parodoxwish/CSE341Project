@@ -12,8 +12,10 @@
     "start": "node server/index.mjs",
     "test": "node --test tests/api.test.mjs",
     "test:browser": "node tests/browser.mjs",
+    "test:performance": "node tests/performance.mjs",
     "test:extension": "node tests/extension.mjs",
-    "test:all": "npm run build && node tests/save-api-evidence.mjs && npm run test:browser && npm run test:extension",
+    "test:qa1": "node tests/qa1-feedback.mjs && node tests/qa1-focus.mjs && node tests/qa1-sound.mjs && node tests/qa1-targets.mjs",
+    "test:all": "npm run build && node tests/save-api-evidence.mjs && npm run test:browser && npm run test:performance && npm run test:extension && npm run test:qa1",
     "docs": "python scripts/build_docs.py",
     "preview": "node server/index.mjs",
     "format": "prettier --write src server shared scripts tests examples vite.config.ts package.json"
